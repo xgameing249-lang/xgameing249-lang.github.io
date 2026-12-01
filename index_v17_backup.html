@@ -1,0 +1,1681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MIKO AI — After Effects Studio</title>
+    <style>
+        :root {
+            --ae-bg-deep: #111114;
+            --ae-panel: #1b1b20;
+            --ae-header: #24242b;
+            --ae-card: #282830;
+            --ae-border: #33333d;
+            --ae-focus: #3b82f6;
+            --text-main: #e4e4e7;
+            --text-muted: #9ca3af;
+            --ai-cyan: #06b6d4;
+            --ai-purple: #a855f7;
+            --ai-grad: linear-gradient(135deg, #06b6d4, #a855f7);
+            --accent-orange: #f97316;
+            --accent-red: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            background: var(--ae-bg-deep);
+            color: var(--text-main);
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        #desktopLockScreen {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at center, #181a24 0%, #09090c 100%);
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .lock-box {
+            max-width: 400px;
+            width: 100%;
+            background: rgba(27, 27, 32, 0.96);
+            border: 1.5px solid var(--ai-cyan);
+            border-radius: 16px;
+            padding: 26px 20px;
+            text-align: center;
+            box-shadow: 0 0 40px rgba(6, 182, 212, 0.25);
+        }
+
+        .lock-logo {
+            width: 52px;
+            height: 52px;
+            margin: 0 auto 12px;
+            border-radius: 12px;
+            background: var(--ai-grad);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: 900;
+            color: #fff;
+        }
+
+        .spinner {
+            width: 32px;
+            height: 32px;
+            border: 3px solid rgba(6, 182, 212, 0.2);
+            border-top-color: var(--ai-cyan);
+            border-radius: 50%;
+            animation: spin 0.9s linear infinite;
+            margin: 12px auto;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .lock-title {
+            font-size: 20px;
+            font-weight: 800;
+            color: #fff;
+            margin-bottom: 8px;
+        }
+
+        .lock-sub {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-bottom: 14px;
+            line-height: 1.45;
+        }
+
+        .lock-steps {
+            background: #121216;
+            border: 1px solid var(--ae-border);
+            border-radius: 10px;
+            padding: 12px;
+            text-align: left;
+            font-size: 12px;
+            line-height: 1.6;
+            margin-bottom: 14px;
+        }
+
+        .lock-steps b { color: var(--ai-cyan); }
+
+        .btn-check {
+            width: 100%;
+            padding: 11px;
+            border: none;
+            border-radius: 8px;
+            background: var(--ai-grad);
+            color: #fff;
+            font-weight: 700;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        #studioContainer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            display: flex;
+            flex-direction: column;
+            background: var(--ae-bg-deep);
+            transform-origin: top left;
+            overflow: hidden;
+        }
+
+        .ae-topbar {
+            height: 44px;
+            background: var(--ae-panel);
+            border-bottom: 1px solid var(--ae-border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 10px;
+            flex-shrink: 0;
+            gap: 8px;
+        }
+
+        .topbar-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .ae-logo {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            font-weight: 800;
+            font-size: 15px;
+            letter-spacing: 0.5px;
+        }
+
+        .ae-badge-icon {
+            background: linear-gradient(135deg, #1e1b4b, #312e81);
+            border: 1.5px solid #818cf8;
+            color: #c7d2fe;
+            padding: 2px 7px;
+            border-radius: 5px;
+            font-size: 12px;
+            font-weight: 900;
+        }
+
+        .ae-tools {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            background: var(--ae-bg-deep);
+            padding: 3px;
+            border-radius: 6px;
+            border: 1px solid var(--ae-border);
+        }
+
+        .ae-tool-icon {
+            width: 28px;
+            height: 26px;
+            border-radius: 4px;
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            font-size: 13px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .ae-tool-icon.active, .ae-tool-icon:hover {
+            background: var(--ae-focus);
+            color: #fff;
+        }
+
+        .ae-tool-icon.cut-btn.active, .ae-tool-icon.cut-btn:hover {
+            background: #f59e0b;
+            color: #09090b;
+            font-weight: 900;
+        }
+
+        .ae-tool-icon.danger:hover {
+            background: var(--accent-red);
+            color: #fff;
+        }
+
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .btn-ae {
+            padding: 6px 11px;
+            border-radius: 5px;
+            border: 1px solid var(--ae-border);
+            background: var(--ae-card);
+            color: var(--text-main);
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .btn-ae:hover { border-color: var(--ai-cyan); }
+
+        .btn-clean-toggle {
+            background: #172554;
+            border-color: #60a5fa;
+            color: #bfdbfe;
+        }
+
+        .btn-clean-toggle.clean-active {
+            background: #064e3b;
+            border-color: #34d399;
+            color: #a7f3d0;
+        }
+
+        .btn-fs {
+            background: #1e293b;
+            border-color: #38bdf8;
+            color: #7dd3fc;
+        }
+
+        .btn-ai-dock {
+            background: var(--ai-grad);
+            border: none;
+            color: #fff;
+            box-shadow: 0 0 12px rgba(168, 85, 247, 0.35);
+        }
+
+        .btn-render {
+            background: var(--accent-orange);
+            border: none;
+            color: #fff;
+        }
+
+        .ae-workspace {
+            display: grid;
+            grid-template-columns: 220px 1fr 290px;
+            grid-template-rows: 58% 42%;
+            flex: 1;
+            gap: 2px;
+            background: #09090b;
+            overflow: hidden;
+        }
+
+        .studio-clean-mode .ae-workspace {
+            grid-template-columns: 0px 1fr 0px;
+            grid-template-rows: 100%;
+            gap: 0;
+        }
+
+        .studio-clean-mode .project-panel,
+        .studio-clean-mode .inspector-panel,
+        .studio-clean-mode .timeline-panel {
+            display: none !important;
+        }
+
+        .ae-panel {
+            background: var(--ae-panel);
+            border: 1px solid var(--ae-border);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .panel-tabs {
+            height: 28px;
+            background: var(--ae-header);
+            border-bottom: 1px solid var(--ae-border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 10px;
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-muted);
+            flex-shrink: 0;
+        }
+
+        .tab-active {
+            color: #fff;
+            border-bottom: 2px solid var(--ae-focus);
+            padding: 5px 4px;
+        }
+
+        .project-panel {
+            grid-column: 1 / 2;
+            grid-row: 1 / 2;
+        }
+
+        .project-list {
+            padding: 7px;
+            overflow-y: auto;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .asset-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 8px;
+            background: var(--ae-card);
+            border-radius: 5px;
+            border: 1px solid transparent;
+            cursor: pointer;
+            font-size: 11px;
+        }
+
+        .asset-row:hover {
+            border-color: var(--ae-focus);
+            background: rgba(59, 130, 246, 0.15);
+        }
+
+        .preset-tag {
+            font-size: 11px;
+            padding: 5px 8px;
+            background: #141418;
+            border: 1px solid var(--ae-border);
+            border-radius: 4px;
+            color: var(--ai-cyan);
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .preset-tag:hover { border-color: var(--ai-cyan); }
+
+        .comp-panel {
+            grid-column: 2 / 3;
+            grid-row: 1 / 2;
+            position: relative;
+        }
+
+        .comp-stage {
+            flex: 1;
+            background: #050507;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            padding: 8px;
+        }
+
+        .studio-clean-mode .comp-stage {
+            padding: 0;
+            background: #000;
+        }
+
+        .safe-margins {
+            position: absolute;
+            width: 88%;
+            height: 86%;
+            border: 1px dashed rgba(255, 255, 255, 0.14);
+            pointer-events: none;
+        }
+
+        .studio-clean-mode .safe-margins,
+        .studio-clean-mode .panel-tabs {
+            display: none;
+        }
+
+        canvas#aeCanvas {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            background: #050508;
+            box-shadow: 0 4px 24px rgba(0,0,0,0.8);
+            cursor: grab;
+        }
+
+        canvas#aeCanvas.cut-cursor {
+            cursor: crosshair;
+        }
+
+        .studio-clean-mode canvas#aeCanvas {
+            box-shadow: none;
+            background: #000;
+        }
+
+        .empty-stage-hint {
+            position: absolute;
+            text-align: center;
+            pointer-events: none;
+            color: var(--text-muted);
+        }
+
+        .btn-clean-import {
+            margin-top: 10px;
+            pointer-events: auto;
+            padding: 8px 16px;
+            border-radius: 7px;
+            border: 1px solid var(--ai-cyan);
+            background: rgba(6, 182, 212, 0.14);
+            color: #67e8f9;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        #aiProgressOverlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(9, 10, 15, 0.88);
+            backdrop-filter: blur(4px);
+            z-index: 25;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .ai-progress-card {
+            width: 100%;
+            max-width: 380px;
+            background: #171821;
+            border: 1px solid var(--ai-cyan);
+            border-radius: 12px;
+            padding: 18px;
+            box-shadow: 0 0 30px rgba(6, 182, 212, 0.25);
+        }
+
+        .ai-progress-title {
+            font-size: 13px;
+            font-weight: 800;
+            color: #fff;
+            margin-bottom: 6px;
+        }
+
+        .ai-progress-sub {
+            font-size: 11px;
+            color: var(--ai-cyan);
+            margin-bottom: 12px;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 10px;
+            background: #0b0c10;
+            border-radius: 999px;
+            overflow: hidden;
+            border: 1px solid #2d2f3e;
+        }
+
+        .progress-fill {
+            width: 0%;
+            height: 100%;
+            background: var(--ai-grad);
+            transition: width 0.15s ease;
+        }
+
+        .progress-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            font-family: monospace;
+            color: var(--text-muted);
+            margin-top: 8px;
+        }
+
+        .comp-caption {
+            position: absolute;
+            bottom: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.85);
+            border: 1px solid rgba(255,255,255,0.25);
+            padding: 4px 14px;
+            border-radius: 5px;
+            font-size: 15px;
+            font-weight: 800;
+            color: #fff;
+            letter-spacing: 0.5px;
+            display: none;
+            white-space: nowrap;
+            cursor: move;
+        }
+
+        .comp-caption.reel-style {
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 0.9px;
+            padding: 6px 16px;
+            border-radius: 8px;
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.72), 0 0 18px rgba(168, 85, 247, 0.35);
+            border: 1.5px solid rgba(255, 255, 255, 0.35);
+            z-index: 18;
+        }
+
+        .caption-pos-pill {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(17, 17, 20, 0.9);
+            border: 1px solid #a855f7;
+            color: #e9d5ff;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: 4px;
+            display: none;
+            z-index: 18;
+        }
+
+        .comp-hud-badge {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(17, 17, 20, 0.9);
+            border: 1px solid var(--ai-cyan);
+            color: var(--ai-cyan);
+            font-size: 10px;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: 4px;
+            display: none;
+        }
+
+        .comp-controls {
+            height: 34px;
+            background: var(--ae-header);
+            border-top: 1px solid var(--ae-border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 10px;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        .studio-clean-mode .comp-controls {
+            display: none;
+        }
+
+        .timecode-box {
+            font-family: 'Courier New', monospace;
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--ae-focus);
+            background: #111114;
+            padding: 3px 8px;
+            border-radius: 4px;
+            border: 1px solid var(--ae-border);
+        }
+
+        .transport-btns {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .t-btn {
+            background: var(--ae-card);
+            border: 1px solid var(--ae-border);
+            color: #fff;
+            width: 26px;
+            height: 24px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 11px;
+        }
+
+        .t-btn.play { background: var(--ae-focus); border-color: var(--ae-focus); }
+
+        .inspector-panel {
+            grid-column: 3 / 4;
+            grid-row: 1 / 3;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .selected-clip-banner {
+            background: #121826;
+            border-bottom: 1px solid #1e3a8a;
+            padding: 6px 10px;
+            font-size: 11px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .selected-clip-name {
+            color: #60a5fa;
+            font-weight: 700;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            flex: 1;
+        }
+
+        .btn-delete-el {
+            background: rgba(239, 68, 68, 0.16);
+            border: 1px solid rgba(239, 68, 68, 0.5);
+            color: #fca5a5;
+            padding: 2px 7px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .right-tab-bar {
+            display: flex;
+            background: var(--ae-header);
+            border-bottom: 1px solid var(--ae-border);
+            flex-shrink: 0;
+        }
+
+        .r-tab {
+            flex: 1;
+            padding: 7px 4px;
+            text-align: center;
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-muted);
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+        }
+
+        .r-tab.active {
+            color: #fff;
+            border-bottom-color: var(--ai-cyan);
+            background: var(--ae-panel);
+        }
+
+        .right-content {
+            padding: 9px;
+            overflow-y: auto;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .ai-box {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .ai-prompt {
+            width: 100%;
+            height: 54px;
+            background: #111114;
+            border: 1px solid var(--ae-border);
+            border-radius: 6px;
+            color: #fff;
+            padding: 7px;
+            font-size: 11px;
+            resize: none;
+        }
+
+        .chip-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 5px;
+        }
+
+        .ai-chip {
+            background: var(--ae-card);
+            border: 1px solid var(--ae-border);
+            border-radius: 5px;
+            padding: 5px;
+            font-size: 10px;
+            color: var(--text-main);
+            cursor: pointer;
+            text-align: center;
+        }
+
+        .btn-generate-ai {
+            width: 100%;
+            padding: 8px;
+            border-radius: 6px;
+            border: none;
+            background: var(--ai-grad);
+            color: #fff;
+            font-weight: 700;
+            font-size: 11px;
+            cursor: pointer;
+        }
+
+        .ai-status-bar {
+            background: #111114;
+            border: 1px solid var(--ae-border);
+            border-radius: 6px;
+            padding: 6px;
+            font-size: 10px;
+            color: var(--ai-cyan);
+            display: none;
+        }
+
+        .fx-section {
+            background: var(--ae-card);
+            border: 1px solid var(--ae-border);
+            border-radius: 6px;
+            padding: 8px;
+        }
+
+        .fx-header {
+            font-size: 11px;
+            font-weight: 700;
+            color: #93c5fd;
+            margin-bottom: 6px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .ae-param { margin-bottom: 6px; }
+        .ae-param-top {
+            display: flex;
+            justify-content: space-between;
+            font-size: 10px;
+            color: var(--text-muted);
+            margin-bottom: 2px;
+        }
+        .ae-param-val {
+            color: var(--ai-cyan);
+            font-family: monospace;
+            font-weight: 700;
+        }
+        input[type="range"] {
+            width: 100%;
+            height: 4px;
+            accent-color: var(--ae-focus);
+        }
+
+        .timeline-panel {
+            grid-column: 1 / 3;
+            grid-row: 2 / 3;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .timeline-ruler {
+            height: 24px;
+            background: #141418;
+            border-bottom: 1px solid var(--ae-border);
+            display: flex;
+            align-items: center;
+            padding-left: 220px;
+            font-family: monospace;
+            font-size: 10px;
+            color: var(--text-muted);
+            justify-content: space-between;
+            padding-right: 12px;
+            flex-shrink: 0;
+            cursor: pointer;
+        }
+
+        .layers-area {
+            flex: 1;
+            overflow-y: auto;
+            position: relative;
+            background: #141418;
+        }
+
+        .playhead-line {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 220px;
+            width: 2px;
+            background: #ef4444;
+            z-index: 15;
+            pointer-events: none;
+        }
+
+        .playhead-head {
+            width: 10px;
+            height: 10px;
+            background: #ef4444;
+            transform: translateX(-4px);
+            clip-path: polygon(0 0, 100% 0, 50% 100%);
+        }
+
+        .ae-layer-row {
+            display: flex;
+            height: 34px;
+            border-bottom: 1px solid #222229;
+            align-items: center;
+        }
+
+        .ae-layer-row.active-layer .layer-meta {
+            background: rgba(59, 130, 246, 0.22);
+            border-left: 3px solid var(--ae-focus);
+            color: #fff;
+        }
+
+        .layer-meta {
+            width: 220px;
+            height: 100%;
+            background: var(--ae-panel);
+            border-right: 1px solid var(--ae-border);
+            display: flex;
+            align-items: center;
+            padding: 0 8px;
+            gap: 6px;
+            font-size: 11px;
+            flex-shrink: 0;
+            cursor: pointer;
+        }
+
+        .layer-num { color: var(--text-muted); font-family: monospace; font-size: 10px; width: 14px; }
+        .layer-color-tag { width: 8px; height: 14px; border-radius: 2px; }
+        .layer-name { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+
+        .layer-track {
+            flex: 1;
+            height: 100%;
+            position: relative;
+            display: flex;
+            align-items: center;
+            padding: 0 6px;
+            gap: 4px;
+            background: repeating-linear-gradient(90deg, #16161b 0px, #16161b 39px, #1f1f26 40px);
+            cursor: crosshair;
+        }
+
+        .ae-bar {
+            height: 22px;
+            border-radius: 3px;
+            padding: 0 7px;
+            font-size: 10px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            color: #fff;
+            position: relative;
+            cursor: pointer;
+            min-width: 44px;
+            overflow: hidden;
+            white-space: nowrap;
+        }
+
+        .keyframe-diamond {
+            width: 6px;
+            height: 6px;
+            background: #facc15;
+            transform: rotate(45deg);
+            border: 1px solid #000;
+            display: inline-block;
+            flex-shrink: 0;
+        }
+
+        .audio-badge-btn {
+            background: rgba(16, 185, 129, 0.16);
+            border: 1px solid rgba(16, 185, 129, 0.45);
+            color: #6ee7b7;
+            font-size: 9px;
+            padding: 1px 5px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-weight: 700;
+        }
+
+        .audio-badge-btn.muted {
+            background: rgba(239, 68, 68, 0.2);
+            border-color: rgba(239, 68, 68, 0.5);
+            color: #fca5a5;
+        }
+
+        .voice-bar {
+            background: linear-gradient(90deg, #0284c7, #38bdf8) !important;
+            border: 1px solid #7dd3fc !important;
+        }
+
+        .song-bar {
+            background: linear-gradient(90deg, #059669, #34d399) !important;
+            border: 1px solid #6ee7b7 !important;
+        }
+
+        #fileInput { display: none; }
+    </style>
+</head>
+<body>
+    <div id="desktopLockScreen">
+        <div class="lock-box">
+            <div class="lock-logo">M</div>
+            <div style="font-weight:800; font-size:18px; letter-spacing:1px; color:#06b6d4;">MIKO AI STUDIO</div>
+            <div class="spinner"></div>
+            <div class="lock-title">Desktop Mode On Karo</div>
+            <div class="lock-sub">After Effects layout aur full timeline ke liye Chrome ka <b>Desktop Site</b> mode on karein.</div>
+            <div class="lock-steps">
+                <div>1. Upar right corner me <b>3 Dots (⋮)</b> par tap karein.</div>
+                <div>2. <b>Desktop site ☑</b> checkbox ko tick karein.</div>
+                <div>3. Rotate karte hi full screen MIKO AI Studio khul jayega!</div>
+            </div>
+            <button class="btn-check" onclick="updateViewportLayout()">🔄 Check Desktop Mode</button>
+        </div>
+    </div>
+
+    <div id="studioContainer">
+        <div class="ae-topbar">
+            <div class="topbar-left">
+                <div class="ae-logo">
+                    <span class="ae-badge-icon">Ae</span>
+                    <span>MIKO AI</span>
+                </div>
+                <div class="ae-tools" id="toolGroup">
+                    <button class="ae-tool-icon active" id="toolSelect" title="Select / Drag" onclick="setTool('select')">↖</button>
+                    <button class="ae-tool-icon cut-btn" id="toolCut" title="Razor Cut Mode" onclick="toggleCutMode()">✂</button>
+                    <button class="ae-tool-icon" id="toolZoom" title="Zoom" onclick="toggleZoomPreset()">🔍</button>
+                    <button class="ae-tool-icon" id="toolText" title="Edit Text" onclick="focusCaptionInput()">T</button>
+                    <button class="ae-tool-icon" id="toolKF" title="Add Keyframe" onclick="addKeyframe()">◆</button>
+                    <button class="ae-tool-icon danger" id="toolDelete" title="Delete Selected" onclick="deleteSelectedElement()">🗑</button>
+                </div>
+            </div>
+
+            <div class="topbar-right">
+                <input type="file" id="fileInput" accept="video/*,image/*">
+                <button class="btn-ae btn-clean-toggle" id="btnAllOptionsToggle" onclick="toggleAllOptions()">🎛️ Options: ON</button>
+                <button class="btn-ae btn-fs" onclick="toggleFullScreen()">⛶ Full Screen</button>
+                <button class="btn-ae" onclick="document.getElementById('fileInput').click()">📁 AI Import</button>
+                <button class="btn-ae btn-ai-dock" onclick="openAIDock()">✨ MIKO AI</button>
+                <button class="btn-ae btn-render" onclick="renderQueue()">🚀 Render</button>
+            </div>
+        </div>
+
+        <div class="ae-workspace" id="aeWorkspace">
+            <div class="ae-panel project-panel">
+                <div class="panel-tabs">
+                    <span class="tab-active">Project</span>
+                    <span>Presets</span>
+                </div>
+                <div class="project-list" id="projectAssetList">
+                    <div class="asset-row" onclick="document.getElementById('fileInput').click()">
+                        <span>➕</span>
+                        <div style="overflow:hidden;">
+                            <div style="font-weight:700; color:#06b6d4;">AI Import Clip</div>
+                            <div style="font-size:9px; color:var(--text-muted);">Auto-scans & edits on import</div>
+                        </div>
+                    </div>
+                    <div style="font-size:10px; font-weight:700; color:var(--text-muted); margin-top:4px;">TRENDING STYLES</div>
+                    <div class="preset-tag" onclick="applyPreset('shake')"><span>⚡ Velocity + Shake</span><span>+</span></div>
+                    <div class="preset-tag" onclick="applyPreset('glow')"><span>🌟 IG Reel Pop</span><span>+</span></div>
+                    <div class="preset-tag" onclick="applyPreset('cinematic')"><span>🎬 High Contrast</span><span>+</span></div>
+                    <div class="preset-tag" onclick="applyPreset('bw')"><span>🎞️ Noir B&W</span><span>+</span></div>
+                </div>
+            </div>
+
+            <div class="ae-panel comp-panel">
+                <div class="panel-tabs">
+                    <span class="tab-active">Composition: Auto_Reel</span>
+                    <span style="font-size:10px; color:var(--ai-cyan);" id="compTargetLabel">Editing: Main_Footage</span>
+                </div>
+                <div class="comp-stage" id="compStage">
+                    <div class="safe-margins"></div>
+                    <div class="comp-hud-badge" id="aiHudBadge">✨ MIKO AI Auto Edit</div>
+                    <div class="caption-pos-pill" id="captionPosBadge">💬 IG Reel Subtitle</div>
+                    <canvas id="aeCanvas" width="540" height="960"></canvas>
+
+                    <div class="empty-stage-hint" id="emptyStageHint">
+                        <div style="font-size:14px; font-weight:700; color:#cbd5e1;">Import Video to Auto-Edit</div>
+                        <div style="font-size:11px; margin-top:4px;">AI scans frames, applies trending style & IG subtitles</div>
+                        <button class="btn-clean-import" onclick="document.getElementById('fileInput').click()">📥 AI Import Video / Photo</button>
+                    </div>
+
+                    <div id="aiProgressOverlay">
+                        <div class="ai-progress-card">
+                            <div class="ai-progress-title" id="aiProgressTitle">⚡ MIKO AI Scanning Video...</div>
+                            <div class="ai-progress-sub" id="aiProgressStage">Analyzing motion, lighting & aspect ratio</div>
+                            <div class="progress-track">
+                                <div class="progress-fill" id="aiProgressFill"></div>
+                            </div>
+                            <div class="progress-meta">
+                                <span id="aiProgressStatus">Scanning</span>
+                                <span id="aiProgressPercent">0%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="comp-caption reel-style" id="compCaption" onclick="selectElement('text')">REEL VIBES 🔥</div>
+                </div>
+                <div class="comp-controls">
+                    <div class="timecode-box" id="aeTimecode">00:00:00:00</div>
+                    <div class="transport-btns">
+                        <button class="t-btn" onclick="seekPercent(0)">⏮</button>
+                        <button class="t-btn play" id="playBtn" onclick="togglePlay()">▶</button>
+                        <button class="t-btn" onclick="seekPercent(100)">⏭</button>
+                    </div>
+                    <input type="range" id="scrubber" min="0" max="100" value="0" style="width:170px;" oninput="seekPercent(this.value)">
+                </div>
+            </div>
+
+            <div class="ae-panel inspector-panel">
+                <div class="selected-clip-banner">
+                    <span>Selected:</span>
+                    <span class="selected-clip-name" id="selectedElementBadge">3. Main_Footage_Clip</span>
+                    <button class="btn-delete-el" onclick="deleteSelectedElement()">🗑 Delete</button>
+                </div>
+
+                <div class="right-tab-bar">
+                    <div class="r-tab active" id="tabBtnFX" onclick="switchRightTab('fx')">🎛️ Edit</div>
+                    <div class="r-tab" id="tabBtnAI" onclick="switchRightTab('ai')">🧠 MIKO AI</div>
+                </div>
+
+                <div class="right-content">
+                    <div id="panelFX" style="display:flex; flex-direction:column; gap:8px;">
+                        <div class="fx-section">
+                            <div class="fx-header"><span>Transform</span><span style="cursor:pointer;" onclick="resetSelectedElement()">Reset</span></div>
+                            <div class="ae-param">
+                                <div class="ae-param-top"><span>Scale</span><span class="ae-param-val" id="valScale">100%</span></div>
+                                <input type="range" id="ctrlScale" min="50" max="180" value="100" oninput="syncSelectedElement()">
+                            </div>
+                            <div class="ae-param">
+                                <div class="ae-param-top"><span>Position X</span><span class="ae-param-val" id="valPosX">0px</span></div>
+                                <input type="range" id="ctrlPosX" min="-250" max="250" value="0" oninput="syncSelectedElement()">
+                            </div>
+                            <div class="ae-param">
+                                <div class="ae-param-top"><span>Position Y</span><span class="ae-param-val" id="valPosY">0px</span></div>
+                                <input type="range" id="ctrlPosY" min="-150" max="150" value="0" oninput="syncSelectedElement()">
+                            </div>
+                            <div class="ae-param">
+                                <div class="ae-param-top"><span>Rotation</span><span class="ae-param-val" id="valRot">0°</span></div>
+                                <input type="range" id="ctrlRot" min="-45" max="45" value="0" oninput="syncSelectedElement()">
+                            </div>
+                        </div>
+
+                        <div class="fx-section">
+                            <div class="fx-header"><span>Color & Speed</span></div>
+                            <div class="ae-param">
+                                <div class="ae-param-top"><span>Brightness</span><span class="ae-param-val" id="valBright">100%</span></div>
+                                <input type="range" id="ctrlBright" min="40" max="160" value="100" oninput="syncSelectedElement()">
+                            </div>
+                            <div class="ae-param">
+                                <div class="ae-param-top"><span>Contrast</span><span class="ae-param-val" id="valContrast">100%</span></div>
+                                <input type="range" id="ctrlContrast" min="40" max="180" value="100" oninput="syncSelectedElement()">
+                            </div>
+                            <div class="ae-param">
+                                <div class="ae-param-top"><span>Saturation</span><span class="ae-param-val" id="valSat">100%</span></div>
+                                <input type="range" id="ctrlSat" min="0" max="200" value="100" oninput="syncSelectedElement()">
+                            </div>
+                            <div class="ae-param">
+                                <div class="ae-param-top"><span>Speed</span><span class="ae-param-val" id="valSpeed">1.0x</span></div>
+                                <input type="range" id="ctrlSpeed" min="0.4" max="2.0" step="0.1" value="1.0" oninput="syncSelectedElement()">
+                            </div>
+                            <input type="text" id="textLayerInput" placeholder="Edit subtitle text..." style="width:100%; background:#111114; border:1px solid var(--ae-border); color:#fff; padding:6px; border-radius:4px; font-size:11px; margin-top:4px;" oninput="updateSelectedText(this.value)">
+                        </div>
+                    </div>
+
+                    <div id="panelAI" class="ai-box" style="display:none;">
+                        <div style="font-size:11px; font-weight:700; color:var(--ai-cyan);">Auto Trending Reel AI</div>
+                        <textarea class="ai-prompt" id="aiPromptInput" placeholder="Optional prompt (auto-runs on import too)..."></textarea>
+                        <div class="chip-grid">
+                            <div class="ai-chip" onclick="quickAI('velocity')">⚡ Velocity + Shake</div>
+                            <div class="ai-chip" onclick="quickAI('reel')">🔥 IG Reel Pop</div>
+                            <div class="ai-chip" onclick="quickAI('captions')">💬 IG Subtitles</div>
+                            <div class="ai-chip" onclick="quickAI('slowmo')">🐢 Smooth Slow-Mo</div>
+                        </div>
+                        <button class="btn-generate-ai" onclick="executeMikoAIWithProgress()">✨ Re-Run Auto AI Edit</button>
+                        <div class="ai-status-bar" id="aiStatusLog">Ready.</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="ae-panel timeline-panel">
+                <div class="timeline-ruler" id="timelineRuler" onclick="scrubFromRuler(event)">
+                    <span>00:00f</span><span>00:03f</span><span>00:06f</span><span>00:09f</span><span>00:12f</span><span>00:15f</span>
+                </div>
+                <div class="layers-area" id="layersArea">
+                    <div class="playhead-line" id="playhead"><div class="playhead-head"></div></div>
+                    <div class="ae-layer-row" id="row-ai" onclick="selectElement('ai')">
+                        <div class="layer-meta">
+                            <span class="layer-num">1</span>
+                            <span class="layer-color-tag" style="background:#a855f7;"></span>
+                            <span class="layer-name">MIKO_AI_Trending</span>
+                        </div>
+                        <div class="layer-track" id="track-ai">
+                            <div class="ae-bar" style="width:94%; background:linear-gradient(90deg, #7e22ce, #0891b2);">
+                                <span>✨ Trending Style</span><i class="keyframe-diamond"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="ae-layer-row" id="row-text" onclick="selectElement('text')">
+                        <div class="layer-meta">
+                            <span class="layer-num">2</span>
+                            <span class="layer-color-tag" style="background:#f97316;"></span>
+                            <span class="layer-name" id="textLayerTitle">IG_Subtitle_Caption</span>
+                        </div>
+                        <div class="layer-track" id="track-text">
+                            <div class="ae-bar" style="width:94%; background:#c2410c;">
+                                <span id="textBarLabel">REEL VIBES 🔥</span><i class="keyframe-diamond"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="ae-layer-row active-layer" id="row-video" onclick="selectElement('video')">
+                        <div class="layer-meta">
+                            <span class="layer-num">3</span>
+                            <span class="layer-color-tag" style="background:#3b82f6;"></span>
+                            <span class="layer-name" id="videoLayerTitle">Main_Video_Clip</span>
+                        </div>
+                        <div class="layer-track" id="track-video">
+                            <div class="ae-bar" id="barVideo" style="width:94%; background:#1d4ed8;">
+                                <span id="videoBarText">🎬 Video Clip Track</span><i class="keyframe-diamond"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="ae-layer-row" id="row-voice" onclick="selectElement('voice')">
+                        <div class="layer-meta">
+                            <button class="audio-badge-btn" id="btnMuteVoice" onclick="event.stopPropagation(); toggleAudioTrackMute('voice')">🎙️ ON</button>
+                            <span class="layer-num">4</span>
+                            <span class="layer-color-tag" style="background:#38bdf8;"></span>
+                            <span class="layer-name" id="voiceLayerTitle">Voice_Track</span>
+                        </div>
+                        <div class="layer-track" id="track-voice">
+                            <div class="ae-bar voice-bar" id="barVoice" style="width:94%;">
+                                <span>🎙️ ▏▎▌▇▅▃▁▃▅▇█▅▃▂▅▇▅▃▂▁▃▅▇▅▃</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="ae-layer-row" id="row-song" onclick="selectElement('song')">
+                        <div class="layer-meta">
+                            <button class="audio-badge-btn" id="btnMuteSong" onclick="event.stopPropagation(); toggleAudioTrackMute('song')">🎵 ON</button>
+                            <span class="layer-num">5</span>
+                            <span class="layer-color-tag" style="background:#10b981;"></span>
+                            <span class="layer-name" id="songLayerTitle">Song_Music_Track</span>
+                        </div>
+                        <div class="layer-track" id="track-song">
+                            <div class="ae-bar song-bar" id="barSong" style="width:94%;">
+                                <span>🎵 ▂▃▅▇█▇▅▃▂▅▇█▇▅▃▂▅▇█▇▅▃▂</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <video id="srcVideo" crossorigin="anonymous" playsinline style="display:none;"></video>
+    <img id="srcImg" style="display:none;">
+
+    <script>
+        function updateViewportLayout() {
+            const isMobileUA = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+            const winW = window.innerWidth;
+            const winH = window.innerHeight;
+            const lock = document.getElementById('desktopLockScreen');
+            const studio = document.getElementById('studioContainer');
+            const isDesktopMode = (!isMobileUA || winW >= 820);
+            lock.style.display = isDesktopMode ? 'none' : 'flex';
+            if (isDesktopMode) {
+                const baseW = 1280;
+                const scaleX = winW / baseW;
+                const fittedHeight = winH / scaleX;
+                studio.style.width = baseW + 'px';
+                studio.style.height = Math.max(fittedHeight, 520) + 'px';
+                studio.style.transform = `scale(${scaleX})`;
+            }
+        }
+
+        function toggleFullScreen() {
+            const el = document.documentElement;
+            if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+                const req = el.requestFullscreen || el.webkitRequestFullscreen;
+                if (req) req.call(el).catch(() => {});
+            } else {
+                const exit = document.exitFullscreen || document.webkitExitFullscreen;
+                if (exit) exit.call(document).catch(() => {});
+            }
+            setTimeout(updateViewportLayout, 200);
+        }
+
+        window.addEventListener('orientationchange', () => setTimeout(updateViewportLayout, 180));
+        window.addEventListener('load', updateViewportLayout);
+        window.addEventListener('resize', updateViewportLayout);
+        setInterval(updateViewportLayout, 500);
+
+        let optionsEnabled = true;
+        function toggleAllOptions() {
+            optionsEnabled = !optionsEnabled;
+            const container = document.getElementById('studioContainer');
+            const btn = document.getElementById('btnAllOptionsToggle');
+            const tools = document.getElementById('toolGroup');
+            container.classList.toggle('studio-clean-mode', !optionsEnabled);
+            btn.classList.toggle('clean-active', !optionsEnabled);
+            btn.innerText = optionsEnabled ? '🎛️ Options: ON' : '✨ Options: OFF (Clean)';
+            tools.style.display = optionsEnabled ? 'flex' : 'none';
+            updateViewportLayout();
+        }
+
+        function openAIDock() {
+            if (!optionsEnabled) toggleAllOptions();
+            switchRightTab('ai');
+        }
+
+        let activeTool = 'select';
+        function setTool(tName) {
+            activeTool = tName;
+            document.querySelectorAll('.ae-tool-icon').forEach(b => b.classList.remove('active'));
+            const c = document.getElementById('aeCanvas');
+            if (tName === 'select') {
+                document.getElementById('toolSelect').classList.add('active');
+                c.classList.remove('cut-cursor');
+            } else if (tName === 'cut') {
+                document.getElementById('toolCut').classList.add('active');
+                c.classList.add('cut-cursor');
+            }
+        }
+
+        function toggleCutMode() {
+            setTool(activeTool === 'cut' ? 'select' : 'cut');
+        }
+
+        const elements = {
+            video: { id: 'video', exists: true, label: '3. Main_Footage_Clip', scale: 100, posX: 0, posY: 0, rot: 0, bright: 100, contrast: 100, sat: 100, speed: 1.0, shake: false, velocity: false, visible: true, text: '' },
+            text: { id: 'text', exists: true, label: '2. IG_Subtitle_Caption', scale: 100, posX: 0, posY: -28, rot: 0, bright: 100, contrast: 100, sat: 100, speed: 1.0, shake: false, velocity: false, visible: true, text: 'REEL VIBES 🔥' },
+            ai: { id: 'ai', exists: true, label: '1. MIKO_AI_Trending', scale: 100, posX: 0, posY: 0, rot: 0, bright: 100, contrast: 100, sat: 100, speed: 1.0, shake: false, velocity: false, visible: true, text: '' }
+        };
+
+        let selectedId = 'video';
+        let hasMedia = false;
+        let mediaType = null;
+        let playing = false;
+        let t = 0;
+        let pulse = 0;
+
+        const canvas = document.getElementById('aeCanvas');
+        const ctx = canvas.getContext('2d');
+        const video = document.getElementById('srcVideo');
+        const img = document.getElementById('srcImg');
+
+        const filmState = {
+            analyzed: false,
+            avgBrightness: 120,
+            motionScore: 0.4,
+            aspectRatioLabel: '9:16',
+            styleName: 'IG Trending Pop',
+            lastCueBucket: -1
+        };
+
+        const igSubtitleLines = [
+            'REEL VIBES 🔥',
+            'MAIN CHARACTER ⚡',
+            'NO CAP 💯',
+            'VIBE CHECK ✨',
+            'TRENDING NOW 🚀',
+            'MOMENT HIT 💥'
+        ];
+
+        function selectElement(id) {
+            if (!elements[id] || !elements[id].exists) return;
+            selectedId = id;
+            document.querySelectorAll('.ae-layer-row').forEach(r => r.classList.remove('active-layer'));
+            const row = document.getElementById('row-' + id);
+            if (row) row.classList.add('active-layer');
+            const el = elements[id];
+            document.getElementById('selectedElementBadge').innerText = el.label;
+            document.getElementById('compTargetLabel').innerText = 'Editing: ' + el.label;
+            document.getElementById('ctrlScale').value = el.scale;
+            document.getElementById('ctrlPosX').value = el.posX;
+            document.getElementById('ctrlPosY').value = el.posY;
+            document.getElementById('ctrlRot').value = el.rot;
+            document.getElementById('ctrlBright').value = el.bright;
+            document.getElementById('ctrlContrast').value = el.contrast;
+            document.getElementById('ctrlSat').value = el.sat;
+            document.getElementById('ctrlSpeed').value = el.speed;
+            document.getElementById('textLayerInput').value = el.text;
+            updateValueLabels(el);
+        }
+
+        function updateValueLabels(el) {
+            document.getElementById('valScale').innerText = el.scale + '%';
+            document.getElementById('valPosX').innerText = el.posX + 'px';
+            document.getElementById('valPosY').innerText = el.posY + 'px';
+            document.getElementById('valRot').innerText = el.rot + '°';
+            document.getElementById('valBright').innerText = el.bright + '%';
+            document.getElementById('valContrast').innerText = el.contrast + '%';
+            document.getElementById('valSat').innerText = el.sat + '%';
+            document.getElementById('valSpeed').innerText = parseFloat(el.speed).toFixed(1) + 'x';
+        }
+
+        function syncSelectedElement() {
+            if (!selectedId || !elements[selectedId].exists) return;
+            const el = elements[selectedId];
+            el.scale = parseInt(document.getElementById('ctrlScale').value);
+            el.posX = parseInt(document.getElementById('ctrlPosX').value);
+            el.posY = parseInt(document.getElementById('ctrlPosY').value);
+            el.rot = parseInt(document.getElementById('ctrlRot').value);
+            el.bright = parseInt(document.getElementById('ctrlBright').value);
+            el.contrast = parseInt(document.getElementById('ctrlContrast').value);
+            el.sat = parseInt(document.getElementById('ctrlSat').value);
+            el.speed = parseFloat(document.getElementById('ctrlSpeed').value);
+            updateValueLabels(el);
+            if (selectedId === 'video' && hasMedia && mediaType === 'video') video.playbackRate = el.speed;
+            if (selectedId === 'text') applyCaptionTransform();
+        }
+
+        function resetSelectedElement() {
+            if (!selectedId || !elements[selectedId].exists) return;
+            const el = elements[selectedId];
+            el.scale = 100; el.posX = 0; el.posY = (selectedId === 'text' ? -28 : 0); el.rot = 0;
+            el.bright = 100; el.contrast = 100; el.sat = 100; el.speed = 1.0;
+            el.shake = false; el.velocity = false;
+            selectElement(selectedId);
+            applyCaptionTransform();
+        }
+
+        function updateSelectedText(val) {
+            elements.text.text = val || 'REEL VIBES 🔥';
+            const cap = document.getElementById('compCaption');
+            cap.innerText = elements.text.text;
+            cap.style.display = 'block';
+            document.getElementById('textBarLabel').innerText = elements.text.text;
+            document.getElementById('textLayerTitle').innerText = elements.text.text;
+        }
+
+        function applyCaptionTransform() {
+            const tEl = elements.text;
+            const cap = document.getElementById('compCaption');
+            if (!cap) return;
+            cap.style.display = tEl.visible ? 'block' : 'none';
+            cap.style.left = '50%';
+            cap.style.bottom = '24px';
+            cap.style.top = 'auto';
+            cap.style.transform = 'translateX(-50%)';
+        }
+
+        function adaptCompositionToMediaAspect(w, h) {
+            if (!w || !h) return;
+            const ratio = w / h;
+            let label = '9:16', targetW = 540, targetH = 960;
+            if (ratio < 0.65) {
+                label = '9:16'; targetH = 960; targetW = 540;
+            } else if (ratio < 0.9) {
+                label = '4:5'; targetW = 600; targetH = 750;
+            } else if (ratio <= 1.15) {
+                label = '1:1'; targetW = 640; targetH = 640;
+            } else {
+                label = '16:9'; targetW = 960; targetH = 540;
+            }
+            canvas.width = targetW;
+            canvas.height = targetH;
+            filmState.aspectRatioLabel = label;
+            const compTab = document.querySelector('.comp-panel .panel-tabs .tab-active');
+            if (compTab) compTab.innerText = `Composition: ${label} (${targetW}x${targetH})`;
+        }
+
+        async function scanAndEditImportedVideo(customPrompt = '') {
+            const overlay = document.getElementById('aiProgressOverlay');
+            const fill = document.getElementById('aiProgressFill');
+            const pctText = document.getElementById('aiProgressPercent');
+            const stageText = document.getElementById('aiProgressStage');
+            const log = document.getElementById('aiStatusLog');
+
+            if (mediaType === 'video' && video.videoWidth && video.videoHeight) {
+                adaptCompositionToMediaAspect(video.videoWidth, video.videoHeight);
+            } else if (mediaType === 'image' && img.naturalWidth && img.naturalHeight) {
+                adaptCompositionToMediaAspect(img.naturalWidth, img.naturalHeight);
+            }
+
+            overlay.style.display = 'flex';
+            fill.style.width = '25%';
+            pctText.innerText = '25%';
+            stageText.innerText = 'Scanning video frames for lighting & motion...';
+
+            const aCanvas = document.createElement('canvas');
+            aCanvas.width = 128;
+            aCanvas.height = 72;
+            const aCtx = aCanvas.getContext('2d');
+
+            let lumSum = 0, samples = 0, prevData = null, motionSum = 0;
+            const sampleOne = () => {
+                try {
+                    if (mediaType === 'video' && video.readyState >= 2) aCtx.drawImage(video, 0, 0, 128, 72);
+                    else if (mediaType === 'image' && img.complete) aCtx.drawImage(img, 0, 0, 128, 72);
+                    else return;
+                    const d = aCtx.getImageData(0, 0, 128, 72).data;
+                    let l = 0, n = 0;
+                    for (let i = 0; i < d.length; i += 16) {
+                        l += (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
+                        n++;
+                    }
+                    lumSum += l / Math.max(n, 1);
+                    if (prevData) {
+                        let diff = 0;
+                        for (let i = 0; i < d.length; i += 16) diff += Math.abs(d[i] - prevData[i]);
+                        motionSum += diff / Math.max(n * 255, 1);
+                    }
+                    prevData = new Uint8ClampedArray(d);
+                    samples++;
+                } catch (_) {}
+            };
+
+            if (hasMedia && mediaType === 'video' && video.duration && isFinite(video.duration) && video.duration > 0.5) {
+                video.pause();
+                for (const frac of [0.2, 0.5, 0.8]) {
+                    video.currentTime = Math.min(video.duration - 0.05, video.duration * frac);
+                    await new Promise(res => {
+                        const onSeek = () => { video.removeEventListener('seeked', onSeek); res(); };
+                        video.addEventListener('seeked', onSeek);
+                        setTimeout(res, 150);
+                    });
+                    sampleOne();
+                }
+                video.currentTime = 0;
+            } else {
+                sampleOne();
+            }
+
+            fill.style.width = '75%';
+            pctText.innerText = '75%';
+            stageText.innerText = 'Applying trending reel style & IG subtitle captions...';
+
+            filmState.avgBrightness = samples > 0 ? Math.round(lumSum / samples) : 120;
+            filmState.motionScore = samples > 1 ? +(motionSum / (samples - 1)).toFixed(2) : 0.4;
+            filmState.analyzed = true;
+
+            const pLower = (customPrompt || '').toLowerCase();
+            const vid = elements.video;
+            vid.bright = filmState.avgBrightness < 85 ? 118 : (filmState.avgBrightness > 175 ? 94 : 104);
+            vid.contrast = 116;
+            vid.sat = 122;
+            vid.velocity = false;
+            vid.shake = false;
+            vid.speed = pLower.includes('slow') ? 0.65 : (pLower.includes('fast') ? 1.25 : 1.0);
+
+            const firstCaption = igSubtitleLines[0];
+            elements.text.visible = true;
+            elements.text.text = firstCaption;
+            elements.text.posY = -28;
+            updateSelectedText(firstCaption);
+            applyCaptionTransform();
+
+            document.getElementById('captionPosBadge').style.display = 'block';
+            document.getElementById('captionPosBadge').innerText = '💬 IG Reel Subtitle';
+            document.getElementById('aiHudBadge').style.display = 'block';
+            document.getElementById('aiHudBadge').innerText = `✨ AUTO EDIT (${filmState.aspectRatioLabel} | Trending Reel + IG Captions)`;
+            if (log) {
+                log.style.display = 'block';
+                log.innerText = `✅ Scanned & edited (${filmState.aspectRatioLabel}) with IG subtitles`;
+            }
+
+            fill.style.width = '100%';
+            pctText.innerText = '100%';
+            stageText.innerText = 'Ready!';
+
+            setTimeout(() => {
+                overlay.style.display = 'none';
+                selectElement('video');
+                togglePlay(true);
+            }, 140);
+        }
+
+        function drawFrame() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.save();
+
+            const vidEl = elements.video;
+            // Lock video position cleanly in the center of the canvas
+            vidEl.posX = 0;
+            vidEl.posY = 0;
+            vidEl.rot = 0;
+            vidEl.shake = false;
+            vidEl.velocity = false;
+            let s = Math.max(0.8, (vidEl.scale || 100) / 100);
+            let r = 0;
+            let xOff = 0;
+            let yOff = 0;
+
+            ctx.translate(canvas.width / 2 + xOff, canvas.height / 2 + yOff);
+            ctx.rotate(r);
+            ctx.scale(s, s);
+            ctx.translate(-canvas.width / 2, -canvas.height / 2);
+            ctx.filter = `brightness(${vidEl.bright}%) contrast(${vidEl.contrast}%) saturate(${vidEl.sat}%)`;
+
+            if (vidEl.visible && hasMedia) {
+                document.getElementById('emptyStageHint').style.display = 'none';
+                if (mediaType === 'video' && video.readyState >= 2) {
+                    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                    if (!video.paused && video.duration) {
+                        updateTimelineUI((video.currentTime / video.duration) * 100, video.currentTime);
+                    }
+                } else if (mediaType === 'image' && img.complete) {
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    if (playing) {
+                        t = (t + 0.016 * vidEl.speed) % 15;
+                        updateTimelineUI((t / 15) * 100, t);
+                    }
+                }
+            } else {
+                document.getElementById('emptyStageHint').style.display = hasMedia ? 'none' : 'block';
+            }
+
+            ctx.restore();
+
+            if (playing && filmState.analyzed) {
+                const curSec = (mediaType === 'video' && video.duration) ? video.currentTime : t;
+                const bucket = Math.floor(curSec / 1.8);
+                if (bucket !== filmState.lastCueBucket) {
+                    filmState.lastCueBucket = bucket;
+                    const line = igSubtitleLines[bucket % igSubtitleLines.length];
+                    elements.text.text = line;
+                    const cap = document.getElementById('compCaption');
+                    cap.innerText = line;
+                    cap.style.background = (bucket % 2 === 0)
+                        ? 'linear-gradient(135deg, rgba(225, 29, 72, 0.92), rgba(147, 51, 234, 0.92))'
+                        : 'rgba(10, 12, 20, 0.9)';
+                    document.getElementById('textBarLabel').innerText = line;
+                    document.getElementById('textLayerTitle').innerText = line;
+                    applyCaptionTransform();
+                }
+            }
+
+            requestAnimationFrame(drawFrame);
+        }
+        drawFrame();
+
+        function updateTimelineUI(pct, sec) {
+            document.getElementById('scrubber').value = pct;
+            const m = Math.floor(sec / 60).toString().padStart(2, '0');
+            const s = Math.floor(sec % 60).toString().padStart(2, '0');
+            const f = Math.floor((sec % 1) * 60).toString().padStart(2, '0');
+            document.getElementById('aeTimecode').innerText = `00:${m}:${s}:${f}`;
+            const trackArea = document.getElementById('layersArea');
+            if (!trackArea) return;
+            const trackWidth = trackArea.clientWidth - 220;
+            document.getElementById('playhead').style.left = (220 + (pct / 100) * Math.max(trackWidth, 100)) + 'px';
+        }
+
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const url = URL.createObjectURL(file);
+            hasMedia = true;
+            elements.video.visible = true;
+            document.getElementById('videoLayerTitle').innerText = file.name;
+            document.getElementById('videoBarText').innerText = '🎬 ' + file.name;
+
+            if (file.type.startsWith('image/')) {
+                mediaType = 'image';
+                img.onload = () => scanAndEditImportedVideo(document.getElementById('aiPromptInput').value);
+                img.src = url;
+            } else {
+                mediaType = 'video';
+                video.src = url;
+                video.onloadedmetadata = () => {
+                    video.currentTime = 0.05;
+                    video.onseeked = () => {
+                        video.onseeked = null;
+                        scanAndEditImportedVideo(document.getElementById('aiPromptInput').value);
+                    };
+                };
+            }
+        });
+
+        function togglePlay(force = null) {
+            playing = force !== null ? force : !playing;
+            document.getElementById('playBtn').innerText = playing ? '⏸' : '▶';
+            if (hasMedia && mediaType === 'video') playing ? video.play() : video.pause();
+        }
+
+        function seekPercent(pct) {
+            if (hasMedia && mediaType === 'video' && video.duration) {
+                video.currentTime = (pct / 100) * video.duration;
+            } else {
+                t = (pct / 100) * 15;
+                updateTimelineUI(pct, t);
+            }
+        }
+
+        function scrubFromRuler(e) {
+            const ruler = document.getElementById('timelineRuler');
+            const rect = ruler.getBoundingClientRect();
+            const startX = rect.left + 220;
+            const width = Math.max(rect.width - 220, 100);
+            seekPercent(Math.max(0, Math.min(100, ((e.clientX - startX) / width) * 100)));
+        }
+
+        function switchRightTab(tab) {
+            document.getElementById('panelAI').style.display = (tab === 'ai') ? 'flex' : 'none';
+            document.getElementById('panelFX').style.display = (tab === 'fx') ? 'flex' : 'none';
+            document.getElementById('tabBtnAI').classList.toggle('active', tab === 'ai');
+            document.getElementById('tabBtnFX').classList.toggle('active', tab === 'fx');
+        }
+
+        function applyPreset(type) {
+            const el = elements.video;
+            if (type === 'shake') { el.shake = false; el.velocity = false; el.bright = 106; el.contrast = 120; }
+            if (type === 'glow') { el.bright = 108; el.contrast = 122; el.sat = 128; }
+            if (type === 'cinematic') { el.bright = 102; el.contrast = 128; el.sat = 115; }
+            if (type === 'bw') { el.sat = 0; el.contrast = 135; }
+            selectElement('video');
+            togglePlay(true);
+        }
+
+        function quickAI(mode) {
+            const box = document.getElementById('aiPromptInput');
+            if (mode === 'velocity') box.value = 'velocity shake';
+            if (mode === 'reel') box.value = 'reel pop';
+            if (mode === 'captions') box.value = 'ig subtitles';
+            if (mode === 'slowmo') box.value = 'slowmo';
+            executeMikoAIWithProgress();
+        }
+
+        function executeMikoAIWithProgress() {
+            scanAndEditImportedVideo(document.getElementById('aiPromptInput').value);
+        }
+
+        function toggleAudioTrackMute(which) {
+            if (which === 'voice') {
+                video.muted = !video.muted;
+                const btn = document.getElementById('btnMuteVoice');
+                btn.innerText = video.muted ? '🎙️ OFF' : '🎙️ ON';
+                btn.classList.toggle('muted', video.muted);
+            } else if (which === 'song') {
+                const btn = document.getElementById('btnMuteSong');
+                const isMuted = btn.classList.toggle('muted');
+                btn.innerText = isMuted ? '🎵 OFF' : '🎵 ON';
+            }
+        }
+
+        function addKeyframe() {
+            const bar = document.querySelector(`#track-${selectedId} .ae-bar`);
+            if (!bar) return;
+            const kf = document.createElement('i');
+            kf.className = 'keyframe-diamond';
+            bar.appendChild(kf);
+        }
+
+        function focusCaptionInput() {
+            selectElement('text');
+            document.getElementById('textLayerInput').focus();
+        }
+
+        function toggleZoomPreset() {
+            const el = elements[selectedId] || elements.video;
+            el.scale = (el.scale === 100) ? 125 : 100;
+            selectElement(el.id);
+        }
+
+        function deleteSelectedElement() {
+            resetSelectedElement();
+        }
+
+        function renderQueue() {
+            executeMikoAIWithProgress();
+        }
+    </script>
+</body>
+</html>

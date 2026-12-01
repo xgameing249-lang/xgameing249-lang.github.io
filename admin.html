@@ -1,0 +1,29 @@
+<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>MIKO Admin</title>
+<style>body{background:#0f0f1a;color:white;font-family:sans-serif;padding:20px}input,textarea{width:100%;padding:12px;margin:8px 0;border-radius:10px;border:none;background:#222;color:white}button{width:100%;padding:14px;border:none;border-radius:50px;font-weight:bold;font-size:17px;margin-top:10px;cursor:pointer}.green{background:#22c55e;color:white}.purple{background:#7c3aed;color:white}.box{background:#1a1a2e;padding:15px;border-radius:15px;margin-top:15px}</style></head>
+<body>
+<h1>👑 MIKO Admin Panel</h1>
+<p>Yaha se Update Manage Karo</p>
+<div class="box">
+<label>Version (1.0, 1.1, 1.2...)</label>
+<input id="ver" value="1.1" placeholder="1.1">
+<label>Update Message</label>
+<input id="msg" value="Naya Feature Aa Gaya! 🔥" placeholder="Kya naya hai?">
+<label>Naya Address / Link (agar badla ho)</label>
+<input id="link" placeholder="https://naya-address.com">
+<button class="green" onclick="saveUpdate()">🚀 UPDATE BHEJO</button>
+<button class="purple" onclick="stopUpdate()">🛑 UPDATE BAND KARO</button>
+</div>
+<div class="box"><b>Live Status:</b><p id="status">Loading...</p><button onclick="loadStatus()">🔄 Refresh Status</button></div>
+<script>
+async function loadStatus(){ let r=await fetch('version.json?t='+Date.now()); let d=await r.json(); document.getElementById('status').innerText='Version: '+d.version+' | Message: '+d.message; }
+async function saveUpdate(){
+ let v=document.getElementById('ver').value; let m=document.getElementById('msg').value;
+ let r=await fetch('/save', {method:'POST', body: JSON.stringify({version:v, message:m})});
+ if(r.ok){ alert('Ho Gaya! Ab sab users ko Update dikhega!'); loadStatus(); } else { alert('Admin Server se chalao - neeche wala command'); }
+}
+async function stopUpdate(){
+ let r=await fetch('/save', {method:'POST', body: JSON.stringify({version:'1.0', message:'No Update'})});
+ if(r.ok){ alert('Update Band Ho Gaya!'); loadStatus(); }
+}
+loadStatus();
+</script></body></html>

@@ -1,0 +1,10 @@
+{
+  "name": "MIKO AI",
+  "short_name": "MIKO",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "start_url": "./index.html",
+  "icons": [{"src": "Miyo.jpeg","sizes": "512x512","type": "image/jpeg","purpose": "any maskable"}]
+}
