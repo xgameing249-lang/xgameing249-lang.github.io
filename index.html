@@ -2835,35 +2835,6 @@ var n=0,iv=setInterval(function(){
 </script>
 
 
-<script>/*DLFIX2*/
-(function(){
-var dp=window.__dp||null;
-addEventListener('beforeinstallprompt',function(e){e.preventDefault();dp=e;window.__dp=e});
-function msg(t){var m=document.getElementById('cvMsg');if(m)m.textContent=t}
-function toData(url){return fetch(url).then(function(r){return r.blob()}).then(function(b){
-  return new Promise(function(ok){var f=new FileReader();f.onload=function(){ok(f.result)};f.readAsDataURL(b)})})}
-async function dl(){
-  msg('⏳ Download taiyaar ho raha hai...');
-  try{
-    var t=await fetch('/index.html',{cache:'no-store'}).then(function(r){return r.text()});
-    try{var d=await toData('cover.jpg');t=t.split('src="cover.jpg"').join('src="'+d+'"')}catch(e){}
-    var b=new Blob([t],{type:'text/html'}),u=URL.createObjectURL(b),a=document.createElement('a');
-    a.href=u;a.download='MIKO_AI.html';document.body.appendChild(a);a.click();a.remove();
-    setTimeout(function(){URL.revokeObjectURL(u)},5000);
-    msg('✅ MIKO_AI.html download ho gayi (Downloads folder me)');
-  }catch(e){msg('❌ Download fail: '+e.message)}
-}
-function bind(){
-  var b=document.getElementById('cvDl');if(!b)return setTimeout(bind,300);
-  b.onclick=function(){
-    if(dp){dp.prompt();dp.userChoice.then(function(c){if(c.outcome!=='accepted')dl()});dp=null;return}
-    dl();
-  };
-}
-bind();
-})();
-</script>
-
 <style>/*UPDATER*/
 #updScr{position:fixed;inset:0;z-index:2147483647;background:radial-gradient(circle at 30% 40%,#2a1f3d,#0b0b10 70%);display:flex;align-items:center;justify-content:center;font-family:sans-serif;color:#eee}
 #updScr .uc{width:min(420px,88vw);max-height:90vh;overflow:auto;text-align:center}
@@ -2878,7 +2849,7 @@ bind();
 #updScr button:disabled{opacity:.5}
 </style>
 <script>/*UPDATER*/
-window.APP_VER=9;
+window.APP_VER=10;
 (function(){
 if(window.__upd)return;window.__upd=1;
 var CORE=['/','/index.html','/cover.jpg','/manifest.json','/icon-192.png','/icon-512.png'];
@@ -2924,6 +2895,25 @@ async function check(){
 addEventListener('load',function(){setTimeout(check,800)});
 document.addEventListener('visibilitychange',function(){if(!document.hidden)check()});
 setInterval(check,120000);
+})();
+</script>
+
+<script>/*DLFIX3*/
+(function(){
+var URL0='https://xgameing249-lang.github.io/',dp=window.__dp||null;
+addEventListener('beforeinstallprompt',function(e){e.preventDefault();dp=e;window.__dp=e});
+function msg(t){var m=document.getElementById('cvMsg');if(m)m.textContent=t}
+function bind(){
+  var b=document.getElementById('cvDl');if(!b)return setTimeout(bind,300);
+  b.onclick=function(){
+    var online=location.host==='xgameing249-lang.github.io';
+    if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)return msg('App pehle se installed hai');
+    if(!online){window.open(URL0,'_blank');return msg('Online link khul gaya. Wahan Download App dabao.')}
+    if(dp){dp.prompt();return}
+    alert('Chrome menu ⋮ dabao, phir "Install app" ya "Add to Home screen" dabao.');
+  };
+}
+bind();
 })();
 </script>
 </body>

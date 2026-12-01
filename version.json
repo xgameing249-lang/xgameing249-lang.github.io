@@ -1,11 +1,11 @@
 {
-  "version": 9,
+  "version": 10,
   "message": "Naya Feature Aa Gaya!",
   "url": "index.html",
-  "name": "1.8",
+  "name": "1.9",
   "notes": [
-    "Test update",
-    "Pehla online update"
+    "App install fix",
+    "Auto update chalu"
   ],
   "force": false,
   "date": "02-12-2026"
