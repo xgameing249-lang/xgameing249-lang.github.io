@@ -2814,7 +2814,7 @@ if(typeof window.scanAndEditImportedVideo==='function'){
 setInterval(()=>{const v=V();if(v&&isFinite(v.duration)&&v.duration>0){const k=(v.currentSrc||'')+v.duration;if(k!==key){key=k;init(v)}}},400);
 const go=()=>{ui();requestAnimationFrame(loop)};
 if(document.readyState==='complete')go();else addEventListener('load',go);
-window.AICTL={run,cutAt,delRange,autoCut};
+window.AICTL={run,cutAt,delRange,autoCut,delSeg,at,curT,hasVideo:function(){return !!dur}};
 })();
 </script>
 
@@ -2856,7 +2856,7 @@ var n=0,iv=setInterval(function(){
 #updScr button:disabled{opacity:.5}
 </style>
 <script>/*UPDATER*/
-window.APP_VER=13;
+window.APP_VER=14;
 (function(){
 if(window.__upd)return;window.__upd=1;
 var CORE=['/','/index.html','/cover.jpg','/manifest.json','/icon-192.png','/icon-512.png'];
@@ -2934,6 +2934,14 @@ var app=matchMedia('(display-mode: standalone)').matches||matchMedia('(display-m
 if(!app)return;
 function kill(){var s=document.getElementById('cvScr');if(s)s.remove()}
 kill();document.addEventListener('DOMContentLoaded',kill);setTimeout(kill,300);setTimeout(kill,1200);
+})();
+</script>
+
+<script>/*DELFIX*/
+(function(){
+function A(){var a=window.AICTL;if(!a||!a.hasVideo||!a.hasVideo()){alert('Pehle video import karo, phir playhead ko jahan cut/delete karna hai wahan rokho');return null}return a}
+window.deleteSelectedElement=function(){var a=A();if(!a)return;var i=a.at(a.curT());if(i<0)return alert('Playhead video ke bahar hai');a.delSeg(i)};
+window.toggleCutMode=function(){var a=A();if(!a)return;a.cutAt(a.curT())};
 })();
 </script>
 </body>

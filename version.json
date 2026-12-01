@@ -1,11 +1,10 @@
 {
-  "version": 13,
+  "version": 14,
   "message": "Naya Feature Aa Gaya!",
   "url": "index.html",
-  "name": "1.12",
+  "name": "1.13",
   "notes": [
-    "AE style animated splash",
-    "App ab fullscreen me khulegi"
+    "Cut aur Delete buttons ab asli kaam karte hain"
   ],
   "force": false,
   "date": "02-12-2026"
