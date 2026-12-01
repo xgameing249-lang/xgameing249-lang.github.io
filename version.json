@@ -1,11 +1,10 @@
 {
-  "version": 10,
+  "version": 11,
   "message": "Naya Feature Aa Gaya!",
   "url": "index.html",
-  "name": "1.9",
+  "name": "1.10",
   "notes": [
-    "App install fix",
-    "Auto update chalu"
+    "App me cover aur download button hataya"
   ],
   "force": false,
   "date": "02-12-2026"
