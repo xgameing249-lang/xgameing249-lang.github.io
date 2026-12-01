@@ -1,10 +1,11 @@
 {
-  "version": 12,
+  "version": 13,
   "message": "Naya Feature Aa Gaya!",
   "url": "index.html",
-  "name": "1.11",
+  "name": "1.12",
   "notes": [
-    "Naya cover image"
+    "AE style animated splash",
+    "App ab fullscreen me khulegi"
   ],
   "force": false,
   "date": "02-12-2026"
