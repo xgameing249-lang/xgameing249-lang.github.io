@@ -1,10 +1,10 @@
 {
-  "version": 17,
+  "version": 18,
   "message": "Naya Feature Aa Gaya!",
   "url": "index.html",
-  "name": "1.16",
+  "name": "1.17",
   "notes": [
-    "AI hataya"
+    "Naya editor test"
   ],
   "force": false,
   "date": "02-12-2026"
