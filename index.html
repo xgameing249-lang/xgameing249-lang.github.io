@@ -189,7 +189,7 @@ input[type=color]{height:28px;padding:1px}
 <div id="dd"></div><div id="modal"><div class="box" id="mbox"></div></div><div id="toast"></div>
 <input type="file" id="fi" multiple accept="video/*,image/*,audio/*" hidden>
 <script>
-window.APP_VER=21;
+window.APP_VER=22;
 (function(){
 'use strict';
 const $=s=>document.querySelector(s);
@@ -1004,13 +1004,13 @@ function curveWidget(p,getPts,setPts,o){
  S.syncs.push(draw);draw()}
 
 /* ---------- tool panels ---------- */
-const TABS=[['wheels','Wheels'],['bars','Bars'],['curves','Curves'],['hue','Hue Curves'],['warp','Warper'],['qual','Qualifier'],['win','Windows'],['fin','Finishing'],['lut','LUT / CST'],['looks','Looks']];
+const TABS=[['wheels','Wheels'],['bars','Bars'],['curves','Curves'],['hue','Hue Curves'],['warp','Warper'],['qual','Qualifier'],['win','Windows'],['fin','Finishing'],['lut','LUT / CST'],['looks','Looks'],['ai','AI Grade']];
 function renderTool(){
  S.syncs=[];toolEl.innerHTML='';
  const g=grade(false);
  if(S.scope==='clip'&&!layer()){toolEl.innerHTML='<div class="ghint" style="padding:18px">Clip grading ke liye timeline me ek video/photo/text layer select karo, ya upar <b>Timeline</b> dabao (poore project par grade).</div>';return}
  const n=node();if(!n)return;
- const T={wheels:tWheels,bars:tBars,curves:tCurves,hue:tHue,warp:tWarp,qual:tQual,win:tWin,fin:tFin,lut:tLut,looks:tLooks};
+ const T={wheels:tWheels,bars:tBars,curves:tCurves,hue:tHue,warp:tWarp,qual:tQual,win:tWin,fin:tFin,lut:tLut,looks:tLooks,ai:tAI};
  const wrap=el('div','gtw');toolEl.appendChild(wrap);T[S.tab](wrap,n)}
 function tWheels(p,n){
  const row=el('div','gwheels');p.appendChild(row);
@@ -1154,6 +1154,55 @@ function tLooks(p,n){
  Object.keys(LOOKS).forEach(k=>btn(row,k,()=>applyLook(k)));
  const s3=sec(p,'Auto');const r3=el('div','gbtnrow');s3.appendChild(r3);btn(r3,'⚖ Auto Balance (gray world)',autoBalance);
  s3.appendChild(el('div','ghint','Presets sirf start hain. Skin tone vectorscope ki skin line par rakho. Node key kam rakho (30-60%).'))}
+
+/* ---------- AI grade (frame analysis + look text, offline rules) ---------- */
+function analyze(cv){
+ const w=96,h=Math.max(8,Math.round(96*cv.height/cv.width)),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(cv,0,0,w,h);
+ const d=x.getImageData(0,0,w,h).data,N=w*h,L=[];let r=0,g=0,b=0,sat=0,skin=0;
+ for(let i=0;i<d.length;i+=4){const R=d[i]/255,Gc=d[i+1]/255,B=d[i+2]/255;r+=R;g+=Gc;b+=B;const l=.2126*R+.7152*Gc+.0722*B;L.push(l);
+  const mx=Math.max(R,Gc,B),mn=Math.min(R,Gc,B),dd=mx-mn,s=mx?dd/mx:0;sat+=s;let hh=0;if(dd>0){if(mx===R)hh=((Gc-B)/dd+6)%6;else if(mx===Gc)hh=(B-R)/dd+2;else hh=(R-Gc)/dd+4;hh/=6}
+  if(hh<.1&&s>.15&&s<.7&&l>.2&&l<.9)skin++}
+ L.sort((p,q)=>p-q);
+ return{luma:L.reduce((p,q)=>p+q,0)/N,p5:L[Math.floor(N*.05)],p95:L[Math.floor(N*.95)],rgb:[r/N,g/N,b/N],sat:sat/N,skin:skin/N}}
+const AIK=[
+ [/cinema|film|movie|teal|orange/,'Cinematic Teal&Orange'],[/warm|golden|sunset|sun|garam/,'Golden Hour'],[/cold|cool|blue|thriller|thanda|night/,'Cold Thriller'],
+ [/noir|black.?white|b&w|bw|mono/,'Noir'],[/vintage|faded|matte|retro|old/,'Faded Matte'],[/dream|soft|glow/,'Dreamy Glow'],[/neon|cyber|club/,'Neon Night'],
+ [/moody|green|dark/,'Moody Green'],[/bleach|gritty|war/,'Bleach Bypass'],[/film.?warm|nostalg/,'Warm Film']];
+function aiGrade(text){
+ const cv=ED().cv;if(!cv)return;const t=(text||'').toLowerCase();
+ const tg=grade(true);if(!tg)return ED().toast('Layer select karo ya Timeline dabao');
+ const prev=G.bypass;G.bypass=true;ED().markDirty();
+ setTimeout(()=>{
+  const a=analyze(cv);G.bypass=prev;
+  hist();
+  const n1=G.newNode('AI Correct');
+  let exp=Math.log2(.45/Math.max(.03,a.luma))*100*.6;n1.b.exp=clamp(Math.round(exp),-150,150);
+  const av=(a.rgb[0]+a.rgb[1]+a.rgb[2])/3;n1.bal=a.rgb.map(v=>clamp(1+(av/Math.max(v,.02)-1)*.6,.7,1.4));
+  const range=a.p95-a.p5;n1.b.contrast=range<.55?clamp(Math.round(100+(.55-range)*90),100,125):(range>.9?95:100);
+  n1.b.sat=a.sat<.22?112:(a.sat>.6?92:100);
+  const nodes=[n1];const notes=['Brightness '+Math.round(a.luma*100)+'%','Contrast range '+Math.round(range*100)+'%','Sat '+Math.round(a.sat*100)+'%','Skin '+(a.skin*100).toFixed(1)+'%'];
+  let look=null;for(const [re,name] of AIK){if(re.test(t)){look=name;break}}
+  if(/bright|fresh|clean|roshan/.test(t)){n1.b.exp+=20;n1.b.shadows=10;notes.push('brighter')}
+  if(/dark|dim|andhera/.test(t)&&look!=='Moody Green'){n1.b.exp-=25;notes.push('darker')}
+  if(/contrast|punch/.test(t)){n1.b.contrast=Math.min(150,n1.b.contrast+15);notes.push('contrast+')}
+  if(/vivid|saturat|colorful|rangeen/.test(t)){n1.b.sat+=18;notes.push('sat+')}
+  if(/muted|desat|dull|pheeka/.test(t)){n1.b.sat-=20;notes.push('muted')}
+  if(!look&&!/bright|fresh|clean|contrast|punch|vivid|saturat|muted|desat|dark|dim/.test(t))look='Cinematic Teal&Orange';
+  if(look){const n2=G.newNode('AI Look: '+look);LOOKS[look](n2);n2.key=a.skin>.03?55:70;nodes.push(n2);notes.push('look '+look+' ('+n2.key+'%)');
+   if(a.skin>.03){const n3=G.newNode('AI Skin protect');n3.q={on:true,hc:.07,hw:.045,hs:.05,sl:.12,sh:.75,ss:.12,ll:.2,lh:.95,ls:.12,inv:false};n3.gain=wp(.07,.1,0);n3.key=60;nodes.push(n3);notes.push('skin protect')}}
+  tg.nodes=nodes;S.node=0;poke();renderNodes();renderTool();
+  const out=$('#gAiOut');if(out)out.textContent='Frame dekha: '+notes.join(' | ');
+  ED().toast('AI grade lag gaya. Node 1 se tune karo');
+ },180)}
+function tAI(p,n){
+ const s=sec(p,'AI Grade');
+ s.appendChild(el('div','ghint','Playhead ko us scene par rakho jiska grade chahiye. Neeche likho kaisa look chahiye (jaise: cinematic, warm sunset, cold thriller, noir, vintage, neon, bright fresh, moody). AI frame dekhke pehle exposure, rang ka jhukaav aur contrast theek karega, phir look lagayega.'));
+ const ta=el('textarea');ta.id='gAiTxt';ta.placeholder='cinematic warm, thoda bright';ta.style.cssText='width:100%;height:46px;background:#111;color:#fff;border:1px solid #444;border-radius:4px;padding:5px;user-select:text;-webkit-user-select:text';s.appendChild(ta);
+ const row=el('div','gbtnrow wrap');s.appendChild(row);
+ ['cinematic','warm sunset','cold thriller','noir','vintage','dreamy','neon','moody','bright fresh','vivid'].forEach(k=>btn(row,k,()=>{ta.value=k}));
+ btn(s,'🤖 Frame dekho aur grade karo',()=>aiGrade(ta.value),'gbtn big');
+ const o=el('div','ghint');o.id='gAiOut';s.appendChild(o);
+ s.appendChild(el('div','ghint','Ye offline rules se chalta hai (cloud AI nahi): frame ki brightness, rang aur skin naapke grade banata hai. Har alag scene ke liye video ko Split karo, scene select karo, phir ye dabao. Baad me Wheels/Curves se tune kar sakte ho.'))}
 function recipe(){
  const g=grade(true);hist();
  const mk=(name,fn,key)=>{const n=G.newNode(name);fn(n);n.key=key||100;return n};

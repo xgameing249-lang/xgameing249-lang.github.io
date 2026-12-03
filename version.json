@@ -1,10 +1,10 @@
 {
-  "version": 21,
+  "version": 22,
   "message": "Naya Feature Aa Gaya!",
   "url": "index.html",
-  "name": "1.20",
+  "name": "1.21",
   "notes": [
-    "DaVinci Color page + naya editor"
+    "AI Grade tab"
   ],
   "force": false,
   "date": "03-12-2026"
