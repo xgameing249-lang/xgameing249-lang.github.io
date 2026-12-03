@@ -155,6 +155,21 @@ input[type=color]{height:28px;padding:1px}
 #cvScr button{border:0;border-radius:12px;padding:14px 18px;font:700 16px system-ui,sans-serif;color:#fff}
 #cvDl{background:linear-gradient(135deg,#16a34a,#22d3ee)}#cvGo{background:linear-gradient(135deg,#7c3aed,#2563eb)}
 #cvMsg{color:#9ca3af;font-size:12px;min-height:16px}
+/* ===== better sliders ===== */
+#gp input[type=range],#fxp input[type=range]{-webkit-appearance:none;appearance:none;height:30px;background:transparent;margin:0;--a:0%;--b:0%;--c:#3b9dff;touch-action:pan-y}
+#gp input[type=range]::-webkit-slider-runnable-track,#fxp input[type=range]::-webkit-slider-runnable-track{height:7px;border-radius:4px;background:linear-gradient(90deg,#3a3a3a 0 var(--a),var(--c) var(--a) var(--b),#3a3a3a var(--b));box-shadow:inset 0 0 0 1px #000a}
+#gp input[type=range]::-moz-range-track,#fxp input[type=range]::-moz-range-track{height:7px;border-radius:4px;background:linear-gradient(90deg,#3a3a3a 0 var(--a),var(--c) var(--a) var(--b),#3a3a3a var(--b))}
+#gp input[type=range]::-webkit-slider-thumb,#fxp input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-8px;border-radius:50%;background:radial-gradient(circle,#fff 0 38%,var(--c) 42%);border:2px solid #fff;box-shadow:0 1px 5px #000c}
+#gp input[type=range]::-moz-range-thumb,#fxp input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--c);border:2px solid #fff}
+#gp input[type=range]:active::-webkit-slider-thumb,#fxp input[type=range]:active::-webkit-slider-thumb{transform:scale(1.2)}
+#gp input[type=range][data-g=temp]::-webkit-slider-runnable-track{background:linear-gradient(90deg,#3d7bff,#dfe6f0,#ff9a2e)}
+#gp input[type=range][data-g=tint]::-webkit-slider-runnable-track{background:linear-gradient(90deg,#27c24c,#dfe6f0,#e035c8)}
+#gp input[type=range][data-g=hue]::-webkit-slider-runnable-track{background:linear-gradient(90deg,#00d5d5,#2a5cff,#e11fd0,#ff2a2a,#ffd22a,#2aff5a,#00d5d5)}
+#gp input[type=range][data-g=sat]::-webkit-slider-runnable-track{background:linear-gradient(90deg,#777,#ff5a5a 60%,#ff0040)}
+#gp .gr{grid-template-columns:84px 1fr 52px}
+#gp .gvv{background:#111;border:1px solid #3a3a3a;border-radius:4px;padding:2px 4px;text-decoration:none;color:#9fd0ff;min-width:46px}
+#gp .gwheel input{width:104px}
+#fxp .pr{grid-template-columns:16px 62px 1fr 50px}
 </style></head><body>
 <div id="cvScr"><img id="cvImg" src="cover.jpg" alt="" onerror="this.style.display='none'"><div class="cvR"><div class="cvL">MIKO AI</div><div class="cvS">AI Video Editor</div><button id="cvDl">📲 Download App</button><button id="cvGo">▶ Start Editing</button><div id="cvMsg"></div></div></div>
 <div id="splash"><div class="a">Ae</div><div class="n">MIKO AI</div><div class="b"><i></i></div><small id="sst">Initializing...</small><a href="https://instagram.com/cv_edits_mh" target="_blank">@cv_edits_mh</a></div>
@@ -189,7 +204,7 @@ input[type=color]{height:28px;padding:1px}
 <div id="dd"></div><div id="modal"><div class="box" id="mbox"></div></div><div id="toast"></div>
 <input type="file" id="fi" multiple accept="video/*,image/*,audio/*" hidden>
 <script>
-window.APP_VER=24;
+window.APP_VER=25;
 (function(){
 'use strict';
 const $=s=>document.querySelector(s);
@@ -925,7 +940,7 @@ function node(){const g=grade(true);if(!g)return null;S.node=clamp(S.node,0,g.no
 function slider(p,label,min,max,step,get,set,o){
  o=o||{};const d=el('div','gr','<span class="gl"></span><input type="range"><u class="gvv">0</u>');
  d.firstChild.textContent=label;
- const r=$('input',d),u=$('u',d);r.min=min;r.max=max;r.step=step;
+ const r=$('input',d),u=$('u',d);r.min=min;r.max=max;r.step=step;{const gm={Temp:'temp',Tint:'tint',Hue:'hue',Saturation:'sat'};if(gm[label])r.dataset.g=gm[label]}
  const fmt=o.fmt||(v=>String(Math.round(v*100)/100));
  const sync=()=>{const v=get();r.value=v;u.textContent=fmt(v)};
  r.addEventListener('pointerdown',hist);
@@ -1396,6 +1411,16 @@ G.tick=function(now){
  drawViewer();drawScope();
  const sc=$('#gSc'),cd=ED().compDur();if(document.activeElement!==sc)sc.value=ED().t()/cd*1000;
  $('#gTc').textContent=ED().tc(ED().t());$('#gPl').textContent=ED().isPlaying()?'⏸':'▶'};
+
+/* slider fill paint */
+function paintRanges(){
+ document.querySelectorAll('#gp input[type=range],#fxp input[type=range]').forEach(r=>{
+  const mn=+r.min,mx=+r.max,v=+r.value,p=(v-mn)/(mx-mn)*100;let a=0,b=p;
+  if(mn<0&&mx>0){const z=(0-mn)/(mx-mn)*100;a=Math.min(z,p);b=Math.max(z,p)}
+  r.style.setProperty('--a',a+'%');r.style.setProperty('--b',b+'%');
+  r.style.setProperty('--c',r.closest('#fxp')?'#3b9dff':(r.dataset.g?'#fff':'#3b9dff'))});}
+document.addEventListener('input',e=>{if(e.target.type==='range')paintRanges()},true);
+setInterval(()=>{if(S.open||document.getElementById('fxp'))paintRanges()},350);
 })();
 
 </script>
