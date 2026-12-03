@@ -1,11 +1,11 @@
 {
-  "version": 19,
+  "version": 20,
   "message": "Naya Feature Aa Gaya!",
   "url": "index.html",
-  "name": "1.18",
+  "name": "1.19",
   "notes": [
-    "Naya AE editor"
+    "DaVinci Color page + naya editor"
   ],
   "force": false,
-  "date": "02-12-2026"
+  "date": "03-12-2026"
 }
