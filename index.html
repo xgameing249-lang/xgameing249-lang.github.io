@@ -177,7 +177,7 @@ input[type=color]{height:28px;padding:1px}
   </div>
   <div class="panel" id="center">
    <div id="pv"><div id="cw"><canvas id="cv"></canvas><div id="grid"></div></div></div>
-   <div id="tp"><button id="bhome">⏮</button><button id="bprev">◀|</button><button id="bplay">▶</button><button id="bnext">|▶</button><button id="bend">⏭</button><span id="tc">0:00:00:00</span></div>
+   <div id="tp"><button id="bhome">⏮</button><button id="bprev">◀|</button><button id="bplay">▶</button><button id="bnext">|▶</button><button id="bend">⏭</button><button id="bcmp">◐ Compare</button><span id="tc">0:00:00:00</span></div>
   </div>
   <div class="panel" id="right">
    <div class="tabs"><div class="on">Effect Controls</div></div>
@@ -189,7 +189,7 @@ input[type=color]{height:28px;padding:1px}
 <div id="dd"></div><div id="modal"><div class="box" id="mbox"></div></div><div id="toast"></div>
 <input type="file" id="fi" multiple accept="video/*,image/*,audio/*" hidden>
 <script>
-window.APP_VER=23;
+window.APP_VER=24;
 (function(){
 'use strict';
 const $=s=>document.querySelector(s);
@@ -295,16 +295,23 @@ function drawLayer(L,c){
  c.filter='none';c.globalAlpha=op;
  if(L.fx.vig>0&&L.type!=='text'){const gr=c.createRadialGradient(0,0,Math.min(dw,dh)*.25,0,0,Math.max(dw,dh)*.7);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,'+(L.fx.vig/100*.9)+')');c.fillStyle=gr;c.fillRect(-dw/2,-dh/2,dw,dh)}
  c.restore()}
-function draw(){
- ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;ctx.filter='none';ctx.fillStyle='#000';ctx.fillRect(0,0,comp.w,comp.h);
+function renderComp(cx){
+ cx.globalCompositeOperation='source-over';cx.globalAlpha=1;cx.filter='none';cx.fillStyle='#000';cx.fillRect(0,0,comp.w,comp.h);
  const GR=window.GRADE;
  for(let i=layers.length-1;i>=0;i--){const L=layers[i];
   if(GR&&GR.clipActive(L)){
    if(L.hidden||L.type==='audio'||t<L.start||t>=L.start+L.dur)continue;
    const sc=GR.scratch(comp.w,comp.h);sc.ctx.setTransform(1,0,0,1,0,0);sc.ctx.clearRect(0,0,comp.w,comp.h);
-   drawLayer(L,sc.ctx);GR.applyClip(sc,L.grade,t);ctx.drawImage(sc.cv,0,0)}
-  else drawLayer(L)}
- if(GR&&GR.timelineActive())GR.applyTL(cv,ctx,t)}
+   drawLayer(L,sc.ctx);GR.applyClip(sc,L.grade,t);cx.drawImage(sc.cv,0,0)}
+  else drawLayer(L,cx)}}
+function draw(){
+ const GR=window.GRADE;
+ renderComp(ctx);
+ if(GR&&GR.timelineActive())GR.applyTL(cv,ctx,t);
+ if(GR&&GR.cmp){
+  if(!GR.pre)GR.pre=document.createElement('canvas');
+  if(GR.pre.width!==comp.w||GR.pre.height!==comp.h){GR.pre.width=comp.w;GR.pre.height=comp.h}
+  const k=GR.bypass;GR.bypass=true;renderComp(GR.pre.getContext('2d'));GR.bypass=k}}
 function syncMedia(){
  layers.forEach(L=>{
   if(!isMedia(L))return;const el=els[L.id];if(!el)return;
@@ -511,7 +518,7 @@ Object.keys(MENU).forEach(n=>{const b=document.createElement('button');b.classNa
 document.addEventListener('pointerdown',e=>{if(ddOn&&!e.target.closest('#dd')&&!e.target.closest('.mn'))closeDD()},true);
 
 /* ---------- toolbar / transport / keys ---------- */
-$('#tbSplit').onclick=split;$('#tbGrade').onclick=()=>GRADE.open();$('#tbDel').onclick=del;$('#tbTxt').onclick=addText;$('#tbUndo').onclick=undo;$('#tbRedo').onclick=redoF;
+$('#tbSplit').onclick=split;$('#tbGrade').onclick=()=>GRADE.open();$('#bcmp').onclick=()=>GRADE.toggleCmp();$('#tbDel').onclick=del;$('#tbTxt').onclick=addText;$('#tbUndo').onclick=undo;$('#tbRedo').onclick=redoF;
 $('#tbZi').onclick=()=>zoom(1.4);$('#tbZo').onclick=()=>zoom(1/1.4);$('#rend').onclick=doExport;
 $('#bplay').onclick=()=>playing?stop():play();
 $('#bhome').onclick=()=>seek(0);$('#bend').onclick=()=>seek(compDur());
@@ -548,7 +555,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
 /* ---------- init ---------- */
 addEventListener('resize',fitPreview);addEventListener('orientationchange',()=>setTimeout(fitPreview,300));
 if(window.ResizeObserver)new ResizeObserver(fitPreview).observe($('#pv'));
-window.ED={cv,ctx,pushHist,getSel,markDirty:()=>{dirty=true},toast,t:()=>t,tc,seek,play,stop,isPlaying:()=>playing,compDur};
+window.ED={layers:()=>layers,cv,ctx,pushHist,getSel,markDirty:()=>{dirty=true},toast,t:()=>t,tc,seek,play,stop,isPlaying:()=>playing,compDur};
 fitComp();renderTL();buildPanel();buildProject();buildPresets();
 requestAnimationFrame(frame);
 const msgs=['Initializing...','Loading effects...','Loading plugins...','Ready'];let mi=0;
@@ -558,7 +565,7 @@ setTimeout(()=>{clearInterval(iv);const s=$('#splash');s.style.opacity=0;setTime
 </script><script>/*COVER*/
 (function(){
 const $=i=>document.getElementById(i);
-const standalone=/; wv\)|median|gonative/i.test(navigator.userAgent)||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone||document.referrer.indexOf('android-app://')===0;
+const standalone=matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone||document.referrer.indexOf('android-app://')===0;
 if(standalone){const s=$('cvScr');if(s)s.remove();return}
 let dp=null;const msg=t=>{$('cvMsg').textContent=t};
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e});
@@ -1263,6 +1270,7 @@ function drawViewer(){
  if(vcv.width!==W||vcv.height!==H){vcv.width=W;vcv.height=H}
  const s=Math.min(W/cv.width,H/cv.height),w=cv.width*s,h=cv.height*s,x=(W-w)/2,y=(H-h)/2;S.vr={x,y,w,h};
  vctx.fillStyle='#050505';vctx.fillRect(0,0,W,H);vctx.drawImage(cv,x,y,w,h);
+ if(G.cmp&&G.pre&&!S.still){const sx=x+w*G.cmpW;vctx.save();vctx.beginPath();vctx.rect(x,y,w*G.cmpW,h);vctx.clip();vctx.drawImage(G.pre,x,y,w,h);vctx.restore();vctx.strokeStyle='#fff';vctx.lineWidth=2;vctx.beginPath();vctx.moveTo(sx,y);vctx.lineTo(sx,y+h);vctx.stroke();vctx.fillStyle='#000a';vctx.fillRect(x+4,y+4,60,16);vctx.fillRect(x+w-52,y+4,48,16);vctx.fillStyle='#fff';vctx.font='11px sans-serif';vctx.fillText('BEFORE',x+8,y+16);vctx.fillText('AFTER',x+w-46,y+16)}
  if(S.still){const st=S.still.img,sx=x+w*S.wipe;vctx.save();vctx.beginPath();vctx.rect(x,y,w*S.wipe,h);vctx.clip();vctx.drawImage(st,x,y,w,h);vctx.restore();
   vctx.strokeStyle='#fff';vctx.lineWidth=2;vctx.beginPath();vctx.moveTo(sx,y);vctx.lineTo(sx,y+h);vctx.stroke();
   vctx.fillStyle='#000a';vctx.fillRect(x+4,y+4,46,16);vctx.fillStyle='#fff';vctx.font='11px sans-serif';vctx.fillText('STILL',x+9,y+16)}
@@ -1312,6 +1320,7 @@ function pickAt(e){
  S.pick=false;poke();renderTool();ED().toast('Color pick ho gaya. Show matte se dekho')}
 function viewerDown(e){
  if(S.pick){pickAt(e);return}
+ if(G.cmp&&!S.still&&S.vr&&S.tab!=='win'){const r=vcv.getBoundingClientRect(),k=vcv.width/r.width;const mv=ev=>{G.cmpW=clamp(((ev.clientX-r.left)*k-S.vr.x)/S.vr.w,0,1)};vcv.setPointerCapture(e.pointerId);mv(e);vcv.onpointermove=mv;vcv.onpointerup=()=>{vcv.onpointermove=null};return}
  if(S.still&&S.vr){const r=vcv.getBoundingClientRect(),x=(e.clientX-r.left)*(vcv.width/r.width);S.wipe=clamp((x-S.vr.x)/S.vr.w,0,1);return}
  if(S.tab==='win'&&S.vr){const n=grade(false)&&grade(false).nodes[S.node],q=n&&n.win[S.win];if(!q)return;hist();
   const r=vcv.getBoundingClientRect(),k=vcv.width/r.width,v=S.vr;vcv.setPointerCapture(e.pointerId);
@@ -1324,7 +1333,7 @@ function viewerDown(e){
 /* ---------- page ---------- */
 function build(){
  root=el('div');root.id='gp';root.style.display='none';
- root.innerHTML='<div class="gh"><b class="glogo">🎨 Color</b><span class="gseg"><button id="gsClip">Clip</button><button id="gsTl">Timeline</button></span><span id="gTarget" class="gtg"></span><button id="gBy" title="Hold: before / tap: toggle">◐ Before</button><button id="gCp">Copy</button><button id="gPs">Paste</button><button id="gRs">Reset all</button><span class="gsp"></span><button id="gClose" class="gclose">✕ Close</button></div>'+
+ root.innerHTML='<div class="gh"><b class="glogo">🎨 Color</b><span class="gseg"><button id="gsClip">Clip</button><button id="gsTl">Timeline</button></span><span id="gTarget" class="gtg"></span><button id="gBy" title="Before (grade band)">◐ Before</button><button id="gCmp">⇔ Compare</button><button id="gCp">Copy</button><button id="gPs">Paste</button><button id="gRs">Reset all</button><span class="gsp"></span><button id="gClose" class="gclose">✕ Close</button></div>'+
  '<div class="gb"><div class="gv"><canvas id="gvc"></canvas><div class="gtr"><button id="gPl">▶</button><input id="gSc" type="range" min="0" max="1000" value="0"><span id="gTc">0:00:00:00</span></div><div class="gsw"><div class="gsb" id="gsbtn"></div><canvas id="gsc"></canvas></div></div>'+
  '<div class="gt"><div class="gtabs" id="gtabs"></div><div class="gtool" id="gtool"></div></div><div class="gn" id="gn"></div></div>';
  document.body.appendChild(root);
@@ -1334,6 +1343,7 @@ function build(){
  $('#gClose').onclick=close;
  $('#gsClip').onclick=()=>setScope('clip');$('#gsTl').onclick=()=>setScope('tl');
  const by=$('#gBy');by.onclick=()=>{G.bypass=!G.bypass;by.classList.toggle('on',G.bypass);poke()};
+ $('#gCmp').onclick=toggleCmp;
  $('#gCp').onclick=()=>{const g=grade(false);if(!g)return ED().toast('Kuch copy karne ko nahi');S.copy=JSON.parse(JSON.stringify(g));ED().toast('Grade copy ho gaya')};
  $('#gPs').onclick=()=>{if(!S.copy)return ED().toast('Pehle Copy dabao');hist();const g=JSON.parse(JSON.stringify(S.copy));if(S.scope==='tl')G.tg=g;else if(layer())layer().grade=g;else return ED().toast('Layer select karo');S.node=0;poke();renderNodes();renderTool();ED().toast('Grade paste ho gaya')};
  $('#gRs').onclick=()=>{if(!confirm('Is target ka poora grade hata dun?'))return;hist();if(S.scope==='tl')G.tg=null;else if(layer())delete layer().grade;S.node=0;poke();renderNodes();renderTool()};
@@ -1344,6 +1354,30 @@ function build(){
 function tabsOn(){[...$('#gtabs').children].forEach(b=>b.classList.toggle('on',b.dataset.k===S.tab))}
 function setScope(s){S.scope=s;S.node=0;$('#gsClip').classList.toggle('on',s==='clip');$('#gsTl').classList.toggle('on',s==='tl');updateTarget();renderNodes();renderTool()}
 function updateTarget(){const t=$('#gTarget');if(!t)return;if(S.scope==='tl')t.textContent='Poora project';else{const L=layer();t.textContent=L?('Clip: '+L.name):'Koi layer select nahi'}}
+
+G.cmp=false;G.cmpW=.5;let ov=null,ovx=null,ovLine=null;
+function toggleCmp(){
+ const any=(G.tg&&G.active(G.tg))||ED().layers().some(l=>l.grade&&G.active(l.grade));
+ if(!G.cmp&&!any){ED().toast('Pehle grade lagao, phir compare');return}
+ G.cmp=!G.cmp;ED().markDirty();
+ const b1=document.getElementById('bcmp'),b2=document.getElementById('gCmp');[b1,b2].forEach(b=>b&&b.classList.toggle('on',G.cmp));
+ if(!G.cmp&&ov)ov.style.display='none'}
+G.toggleCmp=toggleCmp;
+function ensureOv(){
+ if(ov)return;const cw=document.getElementById('cw');ov=document.createElement('canvas');ov.id='cmpc';
+ ov.style.cssText='position:absolute;inset:0;width:100%;height:100%;touch-action:none;z-index:3';cw.appendChild(ov);ovx=ov.getContext('2d');
+ const mv=e=>{const r=ov.getBoundingClientRect();G.cmpW=clamp((e.clientX-r.left)/r.width,0,1);ED().markDirty()};
+ ov.addEventListener('pointerdown',e=>{ov.setPointerCapture(e.pointerId);mv(e);ov.onpointermove=mv});
+ ov.addEventListener('pointerup',()=>ov.onpointermove=null)}
+function drawOverlay(){
+ if(!G.cmp||!G.pre||S.open){if(ov)ov.style.display='none';return}
+ ensureOv();const cv=ED().cv;ov.style.display='block';
+ if(ov.width!==cv.width||ov.height!==cv.height){ov.width=cv.width;ov.height=cv.height}
+ ovx.clearRect(0,0,ov.width,ov.height);const x=ov.width*G.cmpW;
+ ovx.save();ovx.beginPath();ovx.rect(0,0,x,ov.height);ovx.clip();ovx.drawImage(G.pre,0,0);ovx.restore();
+ ovx.strokeStyle='#fff';ovx.lineWidth=Math.max(2,ov.width/260);ovx.beginPath();ovx.moveTo(x,0);ovx.lineTo(x,ov.height);ovx.stroke();
+ const fs=Math.round(ov.width/20);ovx.font='700 '+fs+'px sans-serif';ovx.fillStyle='#000a';ovx.fillRect(8,8,fs*3.6,fs*1.4);ovx.fillRect(ov.width-fs*3.2-8,8,fs*3.2,fs*1.4);
+ ovx.fillStyle='#fff';ovx.fillText('BEFORE',14,8+fs);ovx.fillText('AFTER',ov.width-fs*3.2-2,8+fs)}
 G.open=function(){
  if(!G.init()){alert('Color page ke liye WebGL chahiye, ye browser me nahi mila.\n'+(G.E.err||''));return}
  if(!pageBuilt)build();
@@ -1356,6 +1390,7 @@ G.onSel=()=>{if(S.open&&S.scope==='clip'){S.node=0;updateTarget();renderNodes();
 G.refresh=()=>{if(S.open){updateTarget();renderNodes();renderTool()}};
 G._S=S;
 G.tick=function(now){
+ drawOverlay();
  if(!S.open)return;
  if(now-S.lastScope<90)return;S.lastScope=now;
  drawViewer();drawScope();
