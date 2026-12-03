@@ -189,7 +189,7 @@ input[type=color]{height:28px;padding:1px}
 <div id="dd"></div><div id="modal"><div class="box" id="mbox"></div></div><div id="toast"></div>
 <input type="file" id="fi" multiple accept="video/*,image/*,audio/*" hidden>
 <script>
-window.APP_VER=22;
+window.APP_VER=23;
 (function(){
 'use strict';
 const $=s=>document.querySelector(s);
@@ -558,7 +558,7 @@ setTimeout(()=>{clearInterval(iv);const s=$('#splash');s.style.opacity=0;setTime
 </script><script>/*COVER*/
 (function(){
 const $=i=>document.getElementById(i);
-const standalone=matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone||document.referrer.indexOf('android-app://')===0;
+const standalone=/; wv\)|median|gonative/i.test(navigator.userAgent)||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone||document.referrer.indexOf('android-app://')===0;
 if(standalone){const s=$('cvScr');if(s)s.remove();return}
 let dp=null;const msg=t=>{$('cvMsg').textContent=t};
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e});
