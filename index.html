@@ -204,7 +204,7 @@ input[type=color]{height:28px;padding:1px}
 <div id="dd"></div><div id="modal"><div class="box" id="mbox"></div></div><div id="toast"></div>
 <input type="file" id="fi" multiple accept="video/*,image/*,audio/*" hidden>
 <script>
-window.APP_VER=31;
+window.APP_VER=32;
 (function(){
 'use strict';
 const $=s=>document.querySelector(s);
@@ -551,7 +551,7 @@ const MENU={
  View:[['Zoom in timeline',()=>zoom(1.4)],['Zoom out timeline',()=>zoom(1/1.4)],['Fit timeline',()=>{pps=clamp(($('#tls').clientWidth-LW-30)/compDur(),8,400);renderTL()}],'-',['Grid on/off',()=>$('#grid').classList.toggle('on')],['Loop on/off',()=>{loopOn=!loopOn;toast('Loop '+(loopOn?'ON':'OFF'))}],['Timeline bada/chhota',()=>{$('#tl').classList.toggle('big');fitPreview()}]],
  Help:[['Shortcuts',()=>alert('Space: play/pause\nS: split\nDelete: layer delete\nCtrl+Z / Ctrl+Y: undo/redo\n◀ ▶: 1 frame\n\nKeyframe: ⏱ dabao (peela = animated). Phir playhead hilao aur value badlo.\nPreview par ungli se layer khiskao.')],['Instagram @cv_edits_mh',()=>window.open('https://instagram.com/cv_edits_mh','_blank')]]
 };
-MENU.Effect.unshift(['🎨 Color page (DaVinci)',()=>GRADE.open()],'-');
+MENU.Effect.unshift(['🤖 AI Full Edit (API key)',()=>AIEDIT.open()],['🎨 Color page (DaVinci)',()=>GRADE.open()],'-');
 const dd=$('#dd');let ddOn=null;
 function closeDD(){dd.style.display='none';ddOn=null;document.querySelectorAll('.mn.on').forEach(b=>b.classList.remove('on'))}
 function openMenu(btn,name){
@@ -599,7 +599,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
 /* ---------- init ---------- */
 addEventListener('resize',fitPreview);addEventListener('orientationchange',()=>setTimeout(fitPreview,300));
 if(window.ResizeObserver)new ResizeObserver(fitPreview).observe($('#pv'));
-window.ED={layers:()=>layers,cv,ctx,pushHist,getSel,markDirty:()=>{dirty=true},toast,t:()=>t,tc,seek,play,stop,isPlaying:()=>playing,compDur};
+window.ED={layers:()=>layers,cv,ctx,pushHist,getSel,markDirty:()=>{dirty=true},toast,t:()=>t,tc,seek,play,stop,isPlaying:()=>playing,compDur,media:()=>media,comp:()=>comp,newLayer,ensureEl,renderTL,buildPanel,showModal,closeModal,FXD,FXL,PRE,COL,DEF,FPS,setSel:id=>{sel=id}};
 fitComp();renderTL();buildPanel();buildProject();buildPresets();
 requestAnimationFrame(frame);
 const msgs=['Initializing...','Loading effects...','Loading plugins...','Ready'];let mi=0;
@@ -1450,6 +1450,194 @@ function paintRanges(){
   r.style.setProperty('--c',r.closest('#fxp')?'#3b9dff':(r.dataset.g?'#fff':'#3b9dff'))});}
 document.addEventListener('input',e=>{if(e.target.type==='range')paintRanges()},true);
 setInterval(()=>{if(S.open||document.getElementById('fxp'))paintRanges()},350);
+})();
+
+</script>
+<script>/*AIEDIT*/
+/* MIKO AI - AI Full Edit: Gemini API key (user ki apni), subtitles + style + beat zoom */
+(function(){
+'use strict';
+const A=window.AIEDIT={};
+const $=s=>document.querySelector(s);
+const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
+const API='https://generativelanguage.googleapis.com/v1beta/models/';
+const DEFMODEL='gemini-3.8-flash';
+let busy=false;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+A.open=function(){
+ const L=pickVideo();
+ const key=LS('miko_gem_key')||'',model=LS('miko_gem_model')||DEFMODEL;
+ ED.showModal(
+ '<h3>🤖 AI Full Edit</h3>'+
+ '<div style="text-align:left;font-size:12px;line-height:1.5;opacity:.85;margin-bottom:6px">Video ki awaaz aur frames Google Gemini ko bhejkar AI subtitle, style aur title banata hai. <b>Apni API key</b> neeche daalo (sirf is phone me save hoti hai). Key banane ke liye Google AI Studio kholo.</div>'+
+ '<div style="text-align:left"><label style="font-size:12px">Gemini API key</label><input id="aiKey" type="password" value="'+esc(key)+'" placeholder="AIza..." style="width:100%;user-select:text;-webkit-user-select:text">'+
+ '<label style="font-size:12px">Model</label><input id="aiModel" value="'+esc(model)+'" style="width:100%;user-select:text;-webkit-user-select:text">'+
+ '<label style="font-size:12px">Kaisa edit chahiye? (apni bhasha me)</label><textarea id="aiPrompt" rows="3" placeholder="jaise: pink cinematic movie edit, glitch, sad mood" style="width:100%;user-select:text;-webkit-user-select:text">'+esc(LS('miko_ai_prompt')||'')+'</textarea>'+
+ '<div style="font-size:13px;line-height:1.9"><label><input type="checkbox" id="aiSub" checked> Subtitles</label><br><label><input type="checkbox" id="aiStyle" checked> Style / preset (AI chune)</label><br><label><input type="checkbox" id="aiBeat" checked> Beat par zoom</label><br><label><input type="checkbox" id="aiTitle" checked> Title text</label></div>'+
+ '<label style="font-size:12px">Subtitle bhasha</label><select id="aiLang" style="width:100%"><option value="orig">Jaisi bolchal hai (original)</option><option value="hinglish">Hinglish (Roman letters)</option><option value="en">English translate</option></select></div>'+
+ '<div id="aiLog" style="text-align:left;font-size:12px;min-height:34px;margin:8px 0;white-space:pre-wrap"></div>'+
+ '<div><button id="aiGo">▶ Start AI Edit</button> <button id="aiX">Close</button></div>'+
+ '<div style="font-size:11px;opacity:.6;margin-top:6px;text-align:left">'+(L?'Video: '+esc(L.name):'⚠ Pehle video layer timeline me daalo')+'. Key kisi ko mat dikhao. Awaaz Google ko jati hai.</div>');
+ $('#aiX').onclick=()=>{if(!busy)ED.closeModal()};
+ $('#aiGo').onclick=run;
+};
+
+function log(m,add){const e=$('#aiLog');if(!e)return;e.textContent=add?e.textContent+'\n'+m:m}
+function pickVideo(){
+ const ls=ED.layers(),s=ED.getSel();
+ if(s&&s.type==='video')return s;
+ return ls.find(l=>l.type==='video')||null}
+
+/* ---------- audio ---------- */
+async function decodeAudio(url){
+ const buf=await (await fetch(url)).arrayBuffer();
+ const AC=window.AudioContext||window.webkitAudioContext;const c=new AC();
+ let d;try{d=await c.decodeAudioData(buf.slice(0))}catch(e){try{c.close()}catch(_){}throw new Error('Awaaz decode nahi hui (is video me audio nahi ya format support nahi)')}
+ try{c.close()}catch(e){}
+ const maxS=300,len=Math.min(d.duration,maxS);
+ const sr=16000,n=Math.floor(len*sr);
+ const off=new OfflineAudioContext(1,n,sr),src=off.createBufferSource();src.buffer=d;src.connect(off.destination);src.start(0);
+ const r=await off.startRendering();
+ return{pcm:r.getChannelData(0),sr,dur:len,full:d.duration}}
+function wavB64(pcm,sr){
+ const n=pcm.length,b=new ArrayBuffer(44+n*2),v=new DataView(b);
+ const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+ w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+ for(let i=0;i<n;i++){const x=clamp(pcm[i],-1,1);v.setInt16(44+i*2,x<0?x*0x8000:x*0x7fff,true)}
+ const u=new Uint8Array(b);let s='';const C=0x8000;for(let i=0;i<u.length;i+=C)s+=String.fromCharCode.apply(null,u.subarray(i,i+C));
+ return btoa(s)}
+
+/* ---------- beats (offline) ---------- */
+function beats(pcm,sr){
+ const hop=Math.round(sr*.02),N=Math.floor(pcm.length/hop),e=new Float32Array(N);
+ for(let i=0;i<N;i++){let s=0;for(let j=0;j<hop;j++){const x=pcm[i*hop+j];s+=x*x}e[i]=Math.sqrt(s/hop)}
+ const fl=new Float32Array(N);for(let i=1;i<N;i++)fl[i]=Math.max(0,e[i]-e[i-1]);
+ const out=[];let last=-1;
+ for(let i=3;i<N-3;i++){
+  let m=0,c=0;for(let k=Math.max(0,i-25);k<Math.min(N,i+25);k++){m+=fl[k];c++}m/=c;
+  if(fl[i]>m*2.2+.004&&fl[i]>=fl[i-1]&&fl[i]>=fl[i+1]){const t=i*.02;if(t-last>=.28){out.push(t);last=t}}}
+ return out}
+
+/* ---------- frames ---------- */
+async function grabFrames(url,dur,k){
+ const v=document.createElement('video');v.muted=true;v.preload='auto';v.src=url;v.crossOrigin='anonymous';
+ await new Promise((r,j)=>{v.onloadeddata=r;v.onerror=()=>j(new Error('Video frame nahi mile'));setTimeout(r,6000)});
+ const out=[],c=document.createElement('canvas'),x=c.getContext('2d');
+ const w=v.videoWidth||640,h=v.videoHeight||360,s=512/Math.max(w,h);c.width=Math.round(w*s);c.height=Math.round(h*s);
+ for(let i=0;i<k;i++){
+  const tt=Math.min(Math.max(0,dur-.1),dur*(i+.5)/k);
+  await new Promise(r=>{v.onseeked=r;v.currentTime=tt;setTimeout(r,2500)});
+  x.drawImage(v,0,0,c.width,c.height);out.push(c.toDataURL('image/jpeg',.6).split(',')[1])}
+ v.removeAttribute('src');v.load();return out}
+
+/* ---------- Gemini ---------- */
+async function gem(key,model,parts,temp){
+ const r=await fetch(API+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
+  body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:{temperature:temp==null?.3:temp,responseMimeType:'application/json'}})});
+ let j=null;try{j=await r.json()}catch(e){}
+ if(!r.ok){const m=(j&&j.error&&j.error.message)||('HTTP '+r.status);
+  if(r.status===400&&/API key/i.test(m))throw new Error('API key galat hai');
+  if(r.status===403||r.status===401)throw new Error('Key allowed nahi: '+m);
+  if(r.status===429)throw new Error('Quota/limit khatam ho gayi, thodi der baad try karo');
+  if(r.status===404)throw new Error('Model naam galat: '+model+' (Model box me sahi naam daalo)');
+  throw new Error(m)}
+ const t=j&&j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts&&j.candidates[0].content.parts.map(p=>p.text||'').join('');
+ if(!t)throw new Error('AI ne jawab nahi diya (shayad content block hua)');
+ return parseJSON(t)}
+function parseJSON(t){
+ t=t.trim().replace(/^```(?:json)?/i,'').replace(/```$/,'').trim();
+ try{return JSON.parse(t)}catch(e){}
+ const a=t.search(/[\[{]/),b=Math.max(t.lastIndexOf(']'),t.lastIndexOf('}'));
+ if(a>=0&&b>a){try{return JSON.parse(t.slice(a,b+1))}catch(e){}}
+ throw new Error('AI ka jawab samajh nahi aaya')}
+
+/* ---------- apply ---------- */
+function wrap(text,max){
+ const w=String(text).trim().split(/\s+/),lines=[];let cur='';
+ for(const x of w){if((cur+' '+x).trim().length>max&&cur){lines.push(cur);cur=x}else cur=(cur+' '+x).trim()}
+ if(cur)lines.push(cur);return lines.slice(0,3).join('\n')}
+const hexOk=c=>typeof c==='string'&&/^#[0-9a-fA-F]{6}$/.test(c);
+
+function addSubs(L,segs,mediaDur){
+ const comp=ED.comp(),layers=ED.layers();
+ const size=Math.round(Math.min(comp.w,comp.h*0.6)*(comp.w>comp.h?0.06:0.075)),mx=Math.max(10,Math.floor(comp.w*.88/(size*.56)));
+ const sp=L.speed||100,made=[];
+ for(const g of segs.slice(0,150)){
+  const s0=+g.start,s1=+g.end,txt=g.text;
+  if(!isFinite(s0)||!isFinite(s1)||!txt||s1<=s0)continue;
+  const a=L.start+(s0-L.inPoint)*100/sp,b=L.start+(s1-L.inPoint)*100/sp;
+  const st=Math.max(a,L.start),en=Math.min(b,L.start+L.dur);
+  if(en-st<.15)continue;
+  const T=ED.newLayer({name:'Sub: '+String(txt).slice(0,18),type:'text',text:wrap(txt,mx),start:st,dur:en-st,size,color:ED.COL.text});
+  T.p=Object.assign({},ED.DEF,{y:Math.round(comp.h*(comp.w>comp.h?.36:.3))});
+  T.fx=Object.assign({},ED.FXD,{glow:25,bin:0});T.bin=90;T.bout=60;T.tcolor='#ffffff';
+  made.push(T)}
+ made.reverse().forEach(T=>layers.unshift(T));return made.length}
+
+function addTitle(L,title,c1,c2){
+ const comp=ED.comp(),layers=ED.layers();
+ const size=Math.round(Math.min(comp.w,comp.h)*.1);
+ const T=ED.newLayer({name:'Title',type:'text',text:wrap(title,Math.max(8,Math.floor(comp.w*.9/(size*.62)))),start:L.start,dur:Math.min(2.6,L.dur),size,color:ED.COL.text});
+ T.p=Object.assign({},ED.DEF,{y:Math.round(-comp.h*.18)});T.tcolor=hexOk(c1)?c1:'#ffffff';if(hexOk(c2))T.tcolor2=c2;T.spacing=Math.round(size*.12);
+ T.fx=Object.assign({},ED.FXD,{glow:65});T.bin=250;T.bout=300;layers.unshift(T)}
+
+function beatZoom(L,bt,sr){
+ const sp=L.speed||100,base=L.p.scale,list=[];
+ const pts=bt.map(b=>L.start+(b-L.inPoint)*100/sp).filter(x=>x>L.start+.05&&x<L.start+L.dur-.3).slice(0,120);
+ const a=[{t:L.start,v:base}];let prev=L.start;
+ for(const x of pts){if(x-prev<.26)continue;a.push({t:x-.02,v:base},{t:x,v:+(base*1.07).toFixed(2)},{t:x+.2,v:base});prev=x+.2}
+ a.push({t:L.start+L.dur,v:base});
+ L.kf.scale=a;return pts.length}
+
+async function run(){
+ if(busy)return;
+ const L=pickVideo();if(!L)return log('Pehle timeline me video layer daalo (ya select karo).');
+ const key=$('#aiKey').value.trim(),model=$('#aiModel').value.trim()||DEFMODEL,prompt=$('#aiPrompt').value.trim();
+ if(!key)return log('API key daalo. Google AI Studio se Gemini API key banao.');
+ LS('miko_gem_key',key);LS('miko_gem_model',model);LS('miko_ai_prompt',prompt);
+ const wSub=$('#aiSub').checked,wSty=$('#aiStyle').checked,wBeat=$('#aiBeat').checked,wTit=$('#aiTitle').checked,lang=$('#aiLang').value;
+ busy=true;$('#aiGo').disabled=true;
+ const m=ED.media()[L.media],res={};
+ try{
+  log('1/5 Awaaz nikal raha hoon...');
+  let au=null;
+  try{au=await decodeAudio(m.url)}catch(e){if(wSub||wBeat)log('Audio: '+e.message,true)}
+  if(au&&au.full>300)log('Video lamba hai, sirf pehle 5 minute ka audio use hoga.',true);
+  let segs=[];
+  if(wSub&&au){
+   log('2/5 Subtitle bana raha hoon (AI sun raha hai)...');
+   const L1=lang==='hinglish'?'Write the text in Roman letters (Hinglish) even if the speech is Hindi.':lang==='en'?'Translate the text to English.':'Keep the original language and script of the speech.';
+   const j=await gem(key,model,[{text:'Transcribe the speech in this audio into subtitle segments. '+L1+' Each segment is 1 to 6 seconds, max 9 words, no sound-effect labels. Timestamps are in seconds from the start of the audio as numbers. Return ONLY a JSON array like [{"start":0.0,"end":2.4,"text":"..."}]. If there is no speech return [].'},{inline_data:{mime_type:'audio/wav',data:wavB64(au.pcm,au.sr)}}],.1);
+   segs=Array.isArray(j)?j:(j.segments||j.subtitles||[])}
+  else if(wSub)log('2/5 Subtitle chhod diya (audio nahi mila).',true);
+  let st=null;
+  if(wSty||wTit){
+   log('3/5 Frames dekh raha hoon...');
+   const fr=await grabFrames(m.url,m.dur||L.dur,6);
+   const presets=Object.keys(ED.PRE).map(k=>k+': '+JSON.stringify(ED.PRE[k])).join('\n');
+   const ranges=ED.FXL.map(f=>f[0]+' '+f[2]+'-'+f[3]).join(', ');
+   log('4/5 AI style chun raha hai...',true);
+   const ask='You are a short-video (Instagram Reels) editor. These are evenly spaced frames of one video. User request: "'+(prompt||'make it look cinematic and attractive')+'".\nChoose the best preset and small tweaks. Presets:\n'+presets+'\nEffect parameter ranges: '+ranges+'.\nReturn ONLY JSON: {"preset":"<one preset name or empty>","tweaks":{"<param>":number},"title":"<short catchy title in the user\'s language, max 5 words, or empty>","title_color":"#rrggbb","title_color2":"#rrggbb","mood":"<3 words>"}.';
+   st=await gem(key,model,[{text:ask}].concat(fr.map(d=>({inline_data:{mime_type:'image/jpeg',data:d}}))),.5)}
+  log('5/5 Timeline me lagā raha hoon...');
+  ED.pushHist();
+  if(wSty&&st){
+   const base=ED.PRE[st.preset]||{};
+   const fx=Object.assign({},ED.FXD,base);
+   if(st.tweaks&&typeof st.tweaks==='object')ED.FXL.forEach(f=>{const v=st.tweaks[f[0]];if(typeof v==='number'&&isFinite(v))fx[f[0]]=clamp(v,f[2],f[3])});
+   L.fx=fx;L.bin=Math.max(L.bin||0,200);L.bout=Math.max(L.bout||0,150);res.style=(st.preset||'custom')+(st.mood?' ('+st.mood+')':'')}
+  if(wBeat&&au){const bt=beats(au.pcm,au.sr);res.beats=beatZoom(L,bt,au.sr)}
+  if(wSub&&segs.length)res.subs=addSubs(L,segs,m.dur);
+  if(wTit&&st&&st.title)addTitle(L,st.title,st.title_color,st.title_color2),res.title=st.title;
+  ED.renderTL();ED.buildPanel();ED.markDirty();ED.seek&&ED.seek(L.start);
+  log('✅ Ho gaya!\n'+(res.style?'Style: '+res.style+'\n':'')+(res.subs!=null?'Subtitles: '+res.subs+' lines\n':'')+(res.beats!=null?'Beat zoom: '+res.beats+' beats\n':'')+(res.title?'Title: '+res.title+'\n':'')+'Galat lage to Undo (Ctrl+Z) karo ya layers edit karo.');
+  ED.toast('AI edit lag gaya');
+ }catch(e){
+  log('❌ '+(e&&e.message||e))}
+ finally{busy=false;const g=$('#aiGo');if(g)g.disabled=false}
+}
 })();
 
 </script>
