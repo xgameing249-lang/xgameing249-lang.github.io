@@ -204,17 +204,17 @@ input[type=color]{height:28px;padding:1px}
 <div id="dd"></div><div id="modal"><div class="box" id="mbox"></div></div><div id="toast"></div>
 <input type="file" id="fi" multiple accept="video/*,image/*,audio/*" hidden>
 <script>
-window.APP_VER=25;
+window.APP_VER=26;
 (function(){
 'use strict';
 const $=s=>document.querySelector(s);
 const FPS=30,LW=118;
 const TRK=['x','y','scale','rot','opacity'];
 const DEF={x:0,y:0,scale:100,rot:0,opacity:100};
-const FXD={blur:0,bright:100,contrast:100,sat:100,hue:0,gray:0,sepia:0,glow:0,vig:0};
+const FXD={blur:0,bright:100,contrast:100,sat:100,hue:0,gray:0,sepia:0,glow:0,vig:0,rgb:0,glitch:0,tint:0,tinth:210,edge:0};
 const COL={video:'#3d6a8f',audio:'#3f8f9a',image:'#4f8a5b',text:'#a05a24',solid:'#7a3a8a'};
-const PRE={cinematic:{contrast:125,sat:115,sepia:10,hue:350,vig:50},noir:{gray:100,contrast:135,vig:60},vintage:{sepia:55,contrast:110,sat:85,vig:40},dream:{blur:1,glow:60,bright:110,sat:120},neon:{sat:200,contrast:130,glow:50,hue:300,vig:30},warm:{sepia:25,sat:115,hue:350,bright:105,vig:30},cold:{hue:190,sat:90,contrast:120,vig:35},reel:{contrast:115,sat:130,vig:25},glitch:{hue:15,sat:140,contrast:120}};
-const FXL=[['blur','Blur',0,30,'px'],['bright','Brightness',0,200,'%'],['contrast','Contrast',0,200,'%'],['sat','Saturation',0,300,'%'],['hue','Hue',0,360,'°'],['gray','B&W',0,100,'%'],['sepia','Sepia',0,100,'%'],['glow','Glow',0,100,'%'],['vig','Vignette',0,100,'%']];
+const PRE={cinematic:{contrast:125,sat:115,sepia:10,hue:350,vig:50},noir:{gray:100,contrast:135,vig:60},vintage:{sepia:55,contrast:110,sat:85,vig:40},dream:{blur:1,glow:60,bright:110,sat:120},neon:{sat:200,contrast:130,glow:50,hue:300,vig:30},warm:{sepia:25,sat:115,hue:350,bright:105,vig:30},cold:{hue:190,sat:90,contrast:120,vig:35},reel:{contrast:115,sat:130,vig:25},glitch:{hue:15,sat:140,contrast:120},rgbglitch:{rgb:35,glitch:45,contrast:120,sat:140},pinkedit:{contrast:125,sat:135,tint:22,tinth:325,vig:55,edge:45,glow:18},blueduo:{tint:60,tinth:212,contrast:125,vig:45},softedge:{edge:60,vig:45}};
+const FXL=[['blur','Blur',0,30,'px'],['bright','Brightness',0,200,'%'],['contrast','Contrast',0,200,'%'],['sat','Saturation',0,300,'%'],['hue','Hue',0,360,'°'],['gray','B&W',0,100,'%'],['sepia','Sepia',0,100,'%'],['glow','Glow',0,100,'%'],['vig','Vignette',0,100,'%'],['rgb','RGB Split',0,100,'%'],['glitch','Glitch',0,100,'%'],['tint','Colour Tint',0,100,'%'],['tinth','Tint Hue',0,360,'°'],['edge','Soft Dark Edge',0,100,'%']];
 let comp={w:720,h:1280},media={},layers=[],els={},sel=null,uid=1,mid=1;
 let t=0,playing=false,wall0=0,t0=0,pps=50,loopOn=false,exporting=false,rec=null,expCancel=false;
 let exTrack=null;let hist=[],rdo=[],ac=null,expDest=null,refs=[],lastP=0,dirty=true,lastPh=-1,lastTc='';
@@ -291,9 +291,35 @@ function filt(f){const p=[];if(f.blur)p.push('blur('+f.blur+'px)');if(f.bright!=
 function content(L,dw,dh,c){
  if(L.type==='solid'){c.fillStyle=L.scolor;c.fillRect(-dw/2,-dh/2,dw,dh)}
  else if(L.type==='text'){
-  c.font='800 '+L.size+'px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle=L.tcolor;c.shadowColor='rgba(0,0,0,.7)';c.shadowBlur=L.size/6;
-  const ls=String(L.text).split('\n'),lh=L.size*1.15;ls.forEach((s,i)=>c.fillText(s,0,(i-(ls.length-1)/2)*lh));c.shadowBlur=0}
+  c.font='800 '+L.size+'px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';if(L.spacing)c.letterSpacing=L.spacing+'px';if(L.tcolor2){const gr=c.createLinearGradient(0,-L.size*.6,0,L.size*.6);gr.addColorStop(0,L.tcolor);gr.addColorStop(1,L.tcolor2);c.fillStyle=gr}else c.fillStyle=L.tcolor;c.shadowColor='rgba(0,0,0,.7)';c.shadowBlur=L.size/6;
+  const ls=String(L.text).split('\n'),lh=L.size*1.15;ls.forEach((s,i)=>c.fillText(s,0,(i-(ls.length-1)/2)*lh));c.shadowBlur=0;c.letterSpacing='0px'}
  else{const el=els[L.id];if(el)c.drawImage(el,-dw/2,-dh/2,dw,dh)}}
+const FXC=[];
+function fxCv(i,w,h){let c=FXC[i];if(!c){c=FXC[i]=document.createElement('canvas')}if(c.width!==w||c.height!==h){c.width=w;c.height=h}const k=c.getContext('2d');k.setTransform(1,0,0,1,0,0);k.globalCompositeOperation='source-over';k.globalAlpha=1;k.filter='none';k.clearRect(0,0,w,h);return c}
+function rng(seed){let x=seed*9301+49297;return()=>{x=(x*9301+49297)%233280;return x/233280}}
+function fxTrans(L,f){
+ let k=0;const a=t-L.start,b=L.start+L.dur-t;
+ if(L.bin>0&&a<L.bin/1000)k=Math.max(k,1-a/(L.bin/1000));
+ if(L.bout>0&&b<L.bout/1000)k=Math.max(k,1-b/(L.bout/1000));
+ if(k<=0)return f;return Object.assign({},f,{blur:(f.blur||0)+k*k*36,bright:(f.bright||100)+k*45})}
+function fxPost(L,src,c,op){
+ const w=comp.w,h=comp.h,f=L.fx;
+ const out=fxCv(1,w,h),o=out.getContext('2d');let base=src;
+ if(f.glitch>0){
+  base=fxCv(3,w,h);const b=base.getContext('2d');b.drawImage(src,0,0);
+  const R=rng(Math.floor(t*14)+7),amt=f.glitch/100,n=3+Math.floor(amt*6);
+  for(let i=0;i<n;i++){const y=R()*h,hh=h*(.02+R()*.09),dx=(R()-.5)*2*w*.14*amt;
+   if(R()>.35+amt*.4)continue;
+   b.clearRect(0,y,w,hh);b.drawImage(src,0,y,w,hh,dx,y,w,hh);
+   if(R()<.22*amt){b.globalCompositeOperation='source-atop';b.fillStyle='hsl('+(300+R()*40)+',100%,55%)';b.fillRect(R()*w*.6,y,w*(.15+R()*.3),hh*(.6+R()));b.globalCompositeOperation='source-over'}}}
+ if(f.rgb>0){
+  const d=f.rgb/100*.03*w,ch=[['#f00',-d],['#0f0',0],['#00f',d]];o.globalCompositeOperation='lighter';
+  for(const q of ch){const cc=fxCv(2,w,h),k=cc.getContext('2d');k.drawImage(base,q[1],0);k.globalCompositeOperation='multiply';k.fillStyle=q[0];k.fillRect(0,0,w,h);k.globalCompositeOperation='destination-in';k.drawImage(base,q[1],0);o.drawImage(cc,0,0)}
+  o.globalCompositeOperation='source-over'}
+ else o.drawImage(base,0,0);
+ if(f.tint>0){o.save();o.globalCompositeOperation='color';o.globalAlpha=f.tint/100*.85;o.fillStyle='hsl('+(f.tinth||0)+',85%,52%)';o.fillRect(0,0,w,h);o.globalCompositeOperation='destination-in';o.globalAlpha=1;o.drawImage(src,0,0);o.restore()}
+ if(f.edge>0){const th=f.edge/100*.07*Math.min(w,h);o.save();o.globalCompositeOperation='source-atop';o.filter='blur('+(th*.6)+'px)';o.fillStyle='#000';o.beginPath();o.rect(-w,-h,3*w,3*h);if(o.roundRect)o.roundRect(th,th,w-2*th,h-2*th,th*1.2);else o.rect(th,th,w-2*th,h-2*th);o.fill('evenodd');o.restore()}
+ c.save();c.setTransform(1,0,0,1,0,0);c.globalAlpha=op;c.drawImage(out,0,0);c.restore()}
 function drawLayer(L,c){
  c=c||ctx;
  if(L.hidden||L.type==='audio'||t<L.start||t>=L.start+L.dur)return;
@@ -302,14 +328,17 @@ function drawLayer(L,c){
   const el=els[L.id];if(!el)return;const s=srcSize(L);if(!s[0]||!s[1])return;
   if(L.type==='video'&&el.readyState<2)return;
   const f=Math.min(comp.w/s[0],comp.h/s[1]);dw=s[0]*f;dh=s[1]*f}
- c.save();
- c.translate(comp.w/2+g('x'),comp.h/2+g('y'));c.rotate(g('rot')*Math.PI/180);const sc=g('scale')/100;c.scale(sc,sc);
- const op=clamp(g('opacity')/100,0,1);c.globalAlpha=op;c.filter=filt(L.fx);
- content(L,dw,dh,c);
- if(L.fx.glow>0){c.globalCompositeOperation='screen';c.globalAlpha=op*L.fx.glow/100;c.filter='blur(12px) brightness(140%)';content(L,dw,dh,c);c.globalCompositeOperation='source-over'}
- c.filter='none';c.globalAlpha=op;
- if(L.fx.vig>0&&L.type!=='text'){const gr=c.createRadialGradient(0,0,Math.min(dw,dh)*.25,0,0,Math.max(dw,dh)*.7);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,'+(L.fx.vig/100*.9)+')');c.fillStyle=gr;c.fillRect(-dw/2,-dh/2,dw,dh)}
- c.restore()}
+ const F=L.fx,adv=(F.rgb>0||F.glitch>0||F.tint>0||F.edge>0),F2=fxTrans(L,F),op=clamp(g('opacity')/100,0,1);
+ const paint=k=>{
+  k.save();k.translate(comp.w/2+g('x'),comp.h/2+g('y'));k.rotate(g('rot')*Math.PI/180);const sc=g('scale')/100;k.scale(sc,sc);
+  const a=adv?1:op;k.globalAlpha=a;k.filter=filt(F2);
+  content(L,dw,dh,k);
+  if(F.glow>0){k.globalCompositeOperation='screen';k.globalAlpha=a*F.glow/100;k.filter='blur(12px) brightness(140%)';content(L,dw,dh,k);k.globalCompositeOperation='source-over'}
+  k.filter='none';k.globalAlpha=a;
+  if(F.vig>0&&L.type!=='text'){const gr=k.createRadialGradient(0,0,Math.min(dw,dh)*.25,0,0,Math.max(dw,dh)*.7);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,'+(F.vig/100*.9)+')');k.fillStyle=gr;k.fillRect(-dw/2,-dh/2,dw,dh)}
+  k.restore()};
+ if(!adv){paint(c);return}
+ const T=fxCv(0,comp.w,comp.h);paint(T.getContext('2d'));fxPost(L,T,c,op)}
 function renderComp(cx){
  cx.globalCompositeOperation='source-over';cx.globalAlpha=1;cx.filter='none';cx.fillStyle='#000';cx.fillRect(0,0,comp.w,comp.h);
  const GR=window.GRADE;
@@ -490,14 +519,14 @@ function buildPanel(){
   const s=sec('Text');const ta=document.createElement('textarea');ta.value=L.text;
   ta.onfocus=()=>pushHist();ta.oninput=()=>{L.text=ta.value};s.appendChild(ta);
   mkRow(s,{label:'Size',min:10,max:400,get:()=>L.size,set:v=>{L.size=v}},L);
-  const c=document.createElement('input');c.type='color';c.value=L.tcolor;c.onfocus=()=>pushHist();c.oninput=()=>{L.tcolor=c.value};s.appendChild(c)}
+  const c=document.createElement('input');c.type='color';c.value=L.tcolor;c.onfocus=()=>pushHist();c.oninput=()=>{L.tcolor=c.value};s.appendChild(c);mkRow(s,{label:'Letter spacing',min:0,max:60,get:()=>L.spacing||0,set:v=>{L.spacing=v}},L);const c2=document.createElement('input');c2.type='color';c2.value=L.tcolor2||'#ff3df0';c2.title='Gradient colour 2';c2.onfocus=()=>pushHist();c2.oninput=()=>{L.tcolor2=c2.value};s.appendChild(c2);const bn=document.createElement('button');bn.textContent='Gradient off';bn.onclick=()=>{pushHist();L.tcolor2=null;buildPanel()};s.appendChild(bn)}
  if(L.type==='solid'){const s=sec('Solid color');const c=document.createElement('input');c.type='color';c.value=L.scolor;c.onfocus=()=>pushHist();c.oninput=()=>{L.scolor=c.value};s.appendChild(c)}
  if(isMedia(L)){
   const s=sec('Time');
   mkRow(s,{label:'Speed',min:25,max:400,unit:'%',get:()=>L.speed,set:v=>{L.dur=L.dur*L.speed/v;L.speed=v},after:renderTL},L)}
  if(L.type!=='audio'){
   const s=sec('Color & Effects');
-  FXL.forEach(f=>mkRow(s,{label:f[1],min:f[2],max:f[3],unit:f[4],get:()=>L.fx[f[0]],set:v=>{L.fx[f[0]]=v}},L));
+  FXL.forEach(f=>mkRow(s,{label:f[1],min:f[2],max:f[3],unit:f[4],get:()=>(L.fx[f[0]]??FXD[f[0]]),set:v=>{L.fx[f[0]]=v}},L));mkRow(s,{label:'Blur-in (clip start)',min:0,max:1000,step:10,unit:'ms',get:()=>L.bin||0,set:v=>{L.bin=v}},L);mkRow(s,{label:'Blur-out (clip end)',min:0,max:1000,step:10,unit:'ms',get:()=>L.bout||0,set:v=>{L.bout=v}},L);
   const b=document.createElement('button');b.textContent='↺ Reset effects';b.style.marginTop='6px';b.onclick=()=>{pushHist();L.fx={...FXD};buildPanel()};s.appendChild(b)}}
 function buildProject(){
  const P=$('#pj');P.innerHTML='<div class="pb"><button id="bi">📥 Import</button><button id="bt">T Text</button><button id="bs">■ Solid</button></div>';
