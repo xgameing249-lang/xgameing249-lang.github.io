@@ -204,7 +204,7 @@ input[type=color]{height:28px;padding:1px}
 <div id="dd"></div><div id="modal"><div class="box" id="mbox"></div></div><div id="toast"></div>
 <input type="file" id="fi" multiple accept="video/*,image/*,audio/*" hidden>
 <script>
-window.APP_VER=32;
+window.APP_VER=33;
 (function(){
 'use strict';
 const $=s=>document.querySelector(s);
@@ -1466,22 +1466,95 @@ let busy=false;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
+/* ---------- robot ---------- */
+const BOTCOL=['#27f2ff','#ff3df0','#7cff6b','#ffd24d','#ff7a1a'];
+(function css(){
+ if(document.getElementById('aiCss'))return;const st=document.createElement('style');st.id='aiCss';
+ st.textContent=`
+.botw{--rc:#27f2ff;text-align:center}
+.botw svg{width:118px;height:128px;overflow:visible}
+.botw svg *{transform-box:fill-box;transform-origin:center}
+.botw .eO,.botw .eH,.botw .eX,.botw .mS,.botw .mF,.botw .mD,.botw .mO,.botw .waves,.botw .dots,.botw .sweat,.botw .spark,.botw .gear{display:none}
+.botw[data-s=idle] .eO,.botw[data-s=idle] .mS,.botw[data-s=listen] .eO,.botw[data-s=listen] .mO,.botw[data-s=look] .eO,.botw[data-s=look] .mF,.botw[data-s=think] .eO,.botw[data-s=think] .mF,.botw[data-s=work] .eO,.botw[data-s=work] .mO{display:block}
+.botw[data-s=happy] .eH,.botw[data-s=happy] .mS,.botw[data-s=happy] .spark{display:block}
+.botw[data-s=sad] .eX,.botw[data-s=sad] .mD,.botw[data-s=sad] .sweat{display:block}
+.botw[data-s=listen] .waves,.botw[data-s=think] .dots,.botw[data-s=work] .gear{display:block}
+.botw .eye{animation:aiBlink 4s infinite}
+.botw[data-s=listen] .eye{transform:scale(1.25);animation:none}
+.botw[data-s=look] .eye{animation:aiLook 1.6s ease-in-out infinite}
+.botw[data-s=think] .eye{transform:translateY(-4px);animation:aiThink 2s ease-in-out infinite}
+.botw[data-s=listen] .ear{animation:aiEar .5s ease-in-out infinite alternate}
+.botw .ball{animation:aiBall 1.4s ease-in-out infinite}
+.botw[data-s=think] .ball{animation:aiBall .5s linear infinite}
+.botw[data-s=happy] svg{animation:aiHop .6s ease-in-out infinite alternate}
+.botw[data-s=sad] svg{animation:aiShake .25s linear 3}
+.botw[data-s=work] .gear{animation:aiSpin 1.2s linear infinite}
+.botw .waves path{animation:aiWave 1s ease-in-out infinite}.botw .waves path:nth-child(2){animation-delay:.3s}
+.botw .dots circle{animation:aiDot 1.2s infinite}.botw .dots circle:nth-child(2){animation-delay:.2s}.botw .dots circle:nth-child(3){animation-delay:.4s}
+.botw .spark{animation:aiSpin 3s linear infinite}
+.botw .sweat{animation:aiDrip 1.1s ease-in infinite}
+@keyframes aiBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes aiLook{0%,100%{transform:translateX(-6px)}50%{transform:translateX(6px)}}
+@keyframes aiThink{0%,100%{transform:translate(-3px,-4px)}50%{transform:translate(3px,-6px)}}
+@keyframes aiEar{from{transform:scaleY(.8)}to{transform:scaleY(1.2)}}
+@keyframes aiBall{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(1.35)}}
+@keyframes aiHop{from{transform:translateY(0)}to{transform:translateY(-7px)}}
+@keyframes aiShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+@keyframes aiSpin{to{transform:rotate(360deg)}}
+@keyframes aiWave{0%,100%{opacity:.15}50%{opacity:1}}
+@keyframes aiDot{0%,100%{opacity:.2;transform:translateY(0)}50%{opacity:1;transform:translateY(-4px)}}
+@keyframes aiDrip{0%{opacity:0;transform:translateY(-4px)}30%{opacity:1}100%{opacity:0;transform:translateY(14px)}}
+#aiBub{font-size:14px;font-weight:700;min-height:20px;margin:2px 0 6px}
+#aiPr{display:flex;gap:4px;margin:4px 0 8px}#aiPr i{flex:1;height:6px;border-radius:4px;background:#ffffff26}#aiPr i.on{background:var(--rc,#27f2ff)}
+.aiDots{display:flex;gap:8px;justify-content:center;margin:6px 0}.aiDots b{width:22px;height:22px;border-radius:50%;border:2px solid transparent;cursor:pointer}.aiDots b.on{border-color:#fff}
+.aiKeyRow .mini{padding:3px 8px;font-size:12px}.aiKeyRow{display:flex;gap:6px;align-items:center;justify-content:space-between;background:#ffffff12;border-radius:8px;padding:6px 8px;font-size:13px}`;
+ document.head.appendChild(st)})();
+function botSvg(){return '<svg viewBox="0 0 120 130"><g><line x1="60" y1="14" x2="60" y2="30" stroke="var(--rc)" stroke-width="4" stroke-linecap="round"/><circle class="ball" cx="60" cy="11" r="6" fill="var(--rc)"/></g>'+
+ '<rect class="ear" x="9" y="50" width="11" height="28" rx="5" fill="var(--rc)"/><rect class="ear" x="100" y="50" width="11" height="28" rx="5" fill="var(--rc)"/>'+
+ '<rect x="20" y="28" width="80" height="68" rx="22" fill="var(--rc)"/><rect x="29" y="38" width="62" height="46" rx="14" fill="#0b0b1a"/>'+
+ '<g class="eO"><ellipse class="eye" cx="46" cy="58" rx="7" ry="9" fill="#fff"/><ellipse class="eye" cx="74" cy="58" rx="7" ry="9" fill="#fff"/></g>'+
+ '<g class="eH" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"><path d="M38 63q8-14 16 0"/><path d="M66 63q8-14 16 0"/></g>'+
+ '<g class="eX" stroke="#ff6b8a" stroke-width="4" stroke-linecap="round"><path d="M40 52l12 12M52 52l-12 12M68 52l12 12M80 52l-12 12"/></g>'+
+ '<g class="mS" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"><path d="M50 72q10 10 20 0"/></g>'+
+ '<g class="mF" stroke="#fff" stroke-width="3.5" stroke-linecap="round"><path d="M52 75h16"/></g>'+
+ '<g class="mD" fill="none" stroke="#ff6b8a" stroke-width="3.5" stroke-linecap="round"><path d="M50 79q10-10 20 0"/></g>'+
+ '<g class="mO"><ellipse cx="60" cy="75" rx="4" ry="5" fill="#fff"/></g>'+
+ '<rect x="38" y="98" width="44" height="26" rx="10" fill="var(--rc)" opacity=".85"/>'+
+ '<g class="gear" stroke="#0b0b1a" stroke-width="3" stroke-linecap="round"><circle cx="60" cy="111" r="7" fill="none"/><path d="M60 100v5M60 117v5M49 111h5M66 111h5"/></g>'+
+ '<g class="waves" fill="none" stroke="var(--rc)" stroke-width="3" stroke-linecap="round"><path d="M4 48q-6 16 0 32"/><path d="M-4 42q-12 22 0 44"/></g>'+
+ '<g class="dots" fill="var(--rc)"><circle cx="96" cy="14" r="3.5"/><circle cx="108" cy="8" r="3.5"/><circle cx="120" cy="2" r="3.5"/></g>'+
+ '<g class="sweat"><path d="M100 36q-6 10 0 14q6-4 0-14" fill="#27b6ff"/></g>'+
+ '<g class="spark" fill="#ffe14d"><path d="M12 24l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/><path d="M106 96l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></g></svg>'}
+function setBot(state,text,step){
+ const w=$('#aiBot');if(w)w.dataset.s=state;
+ const b=$('#aiBub');if(b&&text!=null)b.textContent=text;
+ if(step!=null)document.querySelectorAll('#aiPr i').forEach((e,i)=>e.classList.toggle('on',i<step))}
+const maskKey=k=>k?'••••'+k.slice(-4):'';
+function savedKey(){return LS('miko_gem_key')||''}
+
 A.open=function(){
- const L=pickVideo();
- const key=LS('miko_gem_key')||'',model=LS('miko_gem_model')||DEFMODEL;
+ const L=pickVideo(),key=savedKey(),model=LS('miko_gem_model')||DEFMODEL,col=LS('miko_bot_col')||BOTCOL[0];
  ED.showModal(
- '<h3>🤖 AI Full Edit</h3>'+
- '<div style="text-align:left;font-size:12px;line-height:1.5;opacity:.85;margin-bottom:6px">Video ki awaaz aur frames Google Gemini ko bhejkar AI subtitle, style aur title banata hai. <b>Apni API key</b> neeche daalo (sirf is phone me save hoti hai). Key banane ke liye Google AI Studio kholo.</div>'+
- '<div style="text-align:left"><label style="font-size:12px">Gemini API key</label><input id="aiKey" type="password" value="'+esc(key)+'" placeholder="AIza..." style="width:100%;user-select:text;-webkit-user-select:text">'+
+ '<div class="botw" id="aiBot" data-s="idle" style="--rc:'+col+'">'+botSvg()+'</div>'+
+ '<div id="aiBub">Namaste! Main MIKO robot hoon 👋</div><div id="aiPr"><i></i><i></i><i></i><i></i><i></i></div>'+
+ '<div class="aiDots">'+BOTCOL.map(c=>'<b data-c="'+c+'" style="background:'+c+'" class="'+(c===col?'on':'')+'"></b>').join('')+'</div>'+
+ '<div style="text-align:left">'+
+ '<div id="aiKeyBox">'+(key?'<div class="aiKeyRow"><span>🔑 Key saved <b>'+maskKey(key)+'</b></span><span><button id="aiChg" class="mini">Change</button> <button id="aiDel" class="mini">Remove</button></span></div>'
+   :'<label style="font-size:12px">Gemini API key (aistudio.google.com/apikey)</label><input id="aiKey" type="password" placeholder="AIza..." style="width:100%;user-select:text;-webkit-user-select:text">')+'</div>'+
  '<label style="font-size:12px">Model</label><input id="aiModel" value="'+esc(model)+'" style="width:100%;user-select:text;-webkit-user-select:text">'+
- '<label style="font-size:12px">Kaisa edit chahiye? (apni bhasha me)</label><textarea id="aiPrompt" rows="3" placeholder="jaise: pink cinematic movie edit, glitch, sad mood" style="width:100%;user-select:text;-webkit-user-select:text">'+esc(LS('miko_ai_prompt')||'')+'</textarea>'+
- '<div style="font-size:13px;line-height:1.9"><label><input type="checkbox" id="aiSub" checked> Subtitles</label><br><label><input type="checkbox" id="aiStyle" checked> Style / preset (AI chune)</label><br><label><input type="checkbox" id="aiBeat" checked> Beat par zoom</label><br><label><input type="checkbox" id="aiTitle" checked> Title text</label></div>'+
+ '<label style="font-size:12px">Kaisa edit chahiye? (apni bhasha me)</label><textarea id="aiPrompt" rows="2" placeholder="jaise: pink cinematic movie edit, glitch, sad mood" style="width:100%;user-select:text;-webkit-user-select:text">'+esc(LS('miko_ai_prompt')||'')+'</textarea>'+
+ '<div style="font-size:13px;line-height:1.8"><label><input type="checkbox" id="aiSub" checked> Subtitles</label> &nbsp; <label><input type="checkbox" id="aiStyle" checked> Style</label><br><label><input type="checkbox" id="aiBeat" checked> Beat zoom</label> &nbsp; <label><input type="checkbox" id="aiTitle" checked> Title</label></div>'+
  '<label style="font-size:12px">Subtitle bhasha</label><select id="aiLang" style="width:100%"><option value="orig">Jaisi bolchal hai (original)</option><option value="hinglish">Hinglish (Roman letters)</option><option value="en">English translate</option></select></div>'+
- '<div id="aiLog" style="text-align:left;font-size:12px;min-height:34px;margin:8px 0;white-space:pre-wrap"></div>'+
+ '<div id="aiLog" style="text-align:left;font-size:12px;min-height:20px;margin:6px 0;white-space:pre-wrap"></div>'+
  '<div><button id="aiGo">▶ Start AI Edit</button> <button id="aiX">Close</button></div>'+
- '<div style="font-size:11px;opacity:.6;margin-top:6px;text-align:left">'+(L?'Video: '+esc(L.name):'⚠ Pehle video layer timeline me daalo')+'. Key kisi ko mat dikhao. Awaaz Google ko jati hai.</div>');
+ '<div style="font-size:11px;opacity:.6;margin-top:6px;text-align:left">'+(L?'Video: '+esc(L.name):'⚠ Pehle video layer timeline me daalo')+'. Key sirf is phone me save hoti hai. Awaaz Google ko jati hai.</div>');
  $('#aiX').onclick=()=>{if(!busy)ED.closeModal()};
  $('#aiGo').onclick=run;
+ document.querySelectorAll('.aiDots b').forEach(b=>b.onclick=()=>{const c=b.dataset.c;LS('miko_bot_col',c);$('#aiBot').style.setProperty('--rc',c);document.querySelectorAll('.aiDots b').forEach(x=>x.classList.toggle('on',x===b))});
+ const ch=$('#aiChg'),dl=$('#aiDel');
+ if(ch)ch.onclick=()=>{$('#aiKeyBox').innerHTML='<label style="font-size:12px">Nayi Gemini API key</label><input id="aiKey" type="password" placeholder="AIza..." style="width:100%;user-select:text;-webkit-user-select:text">';setBot('idle','Nayi key daalo, phir Start dabao 🔑',0)};
+ if(dl)dl.onclick=()=>{LS('miko_gem_key','');A.open();setBot('sad','Key hata di. Nayi daalo 🔑',0)};
+ setBot('idle',L?'Namaste! Edit shuru karte hain? 👋':'Pehle timeline me video daalo 🎬',0);
 };
 
 function log(m,add){const e=$('#aiLog');if(!e)return;e.textContent=add?e.textContent+'\n'+m:m}
@@ -1593,35 +1666,35 @@ function beatZoom(L,bt,sr){
 
 async function run(){
  if(busy)return;
- const L=pickVideo();if(!L)return log('Pehle timeline me video layer daalo (ya select karo).');
- const key=$('#aiKey').value.trim(),model=$('#aiModel').value.trim()||DEFMODEL,prompt=$('#aiPrompt').value.trim();
- if(!key)return log('API key daalo. Google AI Studio se Gemini API key banao.');
+ const L=pickVideo();if(!L){setBot('sad','Pehle timeline me video daalo 🎬',0);return log('Video layer select karo ya timeline me daalo.')}
+ const kin=$('#aiKey'),key=(kin&&kin.value.trim())||savedKey(),model=$('#aiModel').value.trim()||DEFMODEL,prompt=$('#aiPrompt').value.trim();
+ if(!key){setBot('sad','API key chahiye 🔑',0);return log('Gemini API key daalo (Google AI Studio se banti hai).')}
  LS('miko_gem_key',key);LS('miko_gem_model',model);LS('miko_ai_prompt',prompt);
  const wSub=$('#aiSub').checked,wSty=$('#aiStyle').checked,wBeat=$('#aiBeat').checked,wTit=$('#aiTitle').checked,lang=$('#aiLang').value;
  busy=true;$('#aiGo').disabled=true;
  const m=ED.media()[L.media],res={};
  try{
-  log('1/5 Awaaz nikal raha hoon...');
+  setBot('listen','Awaaz sun raha hoon... 🎧',1);log('');
   let au=null;
   try{au=await decodeAudio(m.url)}catch(e){if(wSub||wBeat)log('Audio: '+e.message,true)}
   if(au&&au.full>300)log('Video lamba hai, sirf pehle 5 minute ka audio use hoga.',true);
   let segs=[];
   if(wSub&&au){
-   log('2/5 Subtitle bana raha hoon (AI sun raha hai)...');
+   setBot('think','Bol-chaal likh raha hoon (subtitle)... ✍️',2);
    const L1=lang==='hinglish'?'Write the text in Roman letters (Hinglish) even if the speech is Hindi.':lang==='en'?'Translate the text to English.':'Keep the original language and script of the speech.';
    const j=await gem(key,model,[{text:'Transcribe the speech in this audio into subtitle segments. '+L1+' Each segment is 1 to 6 seconds, max 9 words, no sound-effect labels. Timestamps are in seconds from the start of the audio as numbers. Return ONLY a JSON array like [{"start":0.0,"end":2.4,"text":"..."}]. If there is no speech return [].'},{inline_data:{mime_type:'audio/wav',data:wavB64(au.pcm,au.sr)}}],.1);
    segs=Array.isArray(j)?j:(j.segments||j.subtitles||[])}
   else if(wSub)log('2/5 Subtitle chhod diya (audio nahi mila).',true);
   let st=null;
   if(wSty||wTit){
-   log('3/5 Frames dekh raha hoon...');
+   setBot('look','Video ke frames dekh raha hoon... 👀',3);
    const fr=await grabFrames(m.url,m.dur||L.dur,6);
    const presets=Object.keys(ED.PRE).map(k=>k+': '+JSON.stringify(ED.PRE[k])).join('\n');
    const ranges=ED.FXL.map(f=>f[0]+' '+f[2]+'-'+f[3]).join(', ');
-   log('4/5 AI style chun raha hai...',true);
+   setBot('think','Style soch raha hoon... 🤔',4);
    const ask='You are a short-video (Instagram Reels) editor. These are evenly spaced frames of one video. User request: "'+(prompt||'make it look cinematic and attractive')+'".\nChoose the best preset and small tweaks. Presets:\n'+presets+'\nEffect parameter ranges: '+ranges+'.\nReturn ONLY JSON: {"preset":"<one preset name or empty>","tweaks":{"<param>":number},"title":"<short catchy title in the user\'s language, max 5 words, or empty>","title_color":"#rrggbb","title_color2":"#rrggbb","mood":"<3 words>"}.';
    st=await gem(key,model,[{text:ask}].concat(fr.map(d=>({inline_data:{mime_type:'image/jpeg',data:d}}))),.5)}
-  log('5/5 Timeline me lagā raha hoon...');
+  setBot('work','Timeline me laga raha hoon... 🔧',5);
   ED.pushHist();
   if(wSty&&st){
    const base=ED.PRE[st.preset]||{};
@@ -1632,10 +1705,10 @@ async function run(){
   if(wSub&&segs.length)res.subs=addSubs(L,segs,m.dur);
   if(wTit&&st&&st.title)addTitle(L,st.title,st.title_color,st.title_color2),res.title=st.title;
   ED.renderTL();ED.buildPanel();ED.markDirty();ED.seek&&ED.seek(L.start);
-  log('✅ Ho gaya!\n'+(res.style?'Style: '+res.style+'\n':'')+(res.subs!=null?'Subtitles: '+res.subs+' lines\n':'')+(res.beats!=null?'Beat zoom: '+res.beats+' beats\n':'')+(res.title?'Title: '+res.title+'\n':'')+'Galat lage to Undo (Ctrl+Z) karo ya layers edit karo.');
+  setBot('happy','Ho gaya! Dekh ke batao 🎉',5);log((res.style?'Style: '+res.style+'\n':'')+(res.subs!=null?'Subtitles: '+res.subs+' lines\n':'')+(res.beats!=null?'Beat zoom: '+res.beats+' beats\n':'')+(res.title?'Title: '+res.title+'\n':'')+'Galat lage to Undo (Ctrl+Z) karo ya layers edit karo.');
   ED.toast('AI edit lag gaya');
  }catch(e){
-  log('❌ '+(e&&e.message||e))}
+  setBot('sad','Oh no... kuch gadbad 😢',0);log('❌ '+(e&&e.message||e))}
  finally{busy=false;const g=$('#aiGo');if(g)g.disabled=false}
 }
 })();
