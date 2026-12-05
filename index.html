@@ -204,7 +204,7 @@ input[type=color]{height:28px;padding:1px}
 <div id="dd"></div><div id="modal"><div class="box" id="mbox"></div></div><div id="toast"></div>
 <input type="file" id="fi" multiple accept="video/*,image/*,audio/*" hidden>
 <script>
-window.APP_VER=37;
+window.APP_VER=38;
 (function(){
 'use strict';
 const $=s=>document.querySelector(s);
@@ -1689,6 +1689,7 @@ A.open=function(){
  '<label style="font-size:12px">Kaisa edit chahiye? (apni bhasha me)</label><textarea id="aiPrompt" rows="2" placeholder="jaise: pink cinematic movie edit, glitch, sad mood" style="width:100%;user-select:text;-webkit-user-select:text">'+esc(LS('miko_ai_prompt')||'')+'</textarea>'+
  '<div style="font-size:13px;line-height:1.8"><label><input type="checkbox" id="aiSub" checked> Subtitles</label> &nbsp; <label><input type="checkbox" id="aiStyle" checked> Style</label><br><label><input type="checkbox" id="aiBeat" checked> Beat zoom</label> &nbsp; <label><input type="checkbox" id="aiTitle" checked> Title</label></div>'+
  '<label style="font-size:12px">Subtitle style (template)</label><select id="aiSubStyle" style="width:100%">'+((window.CAPT&&CAPT.styles)||[]).map(x=>'<option value="'+x.id+'"'+(x.id==='reels'?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select>'+
+ '<div style="margin-top:6px;padding:6px;border:1px solid #444;border-radius:8px"><label style="font-size:13px">🔗 YouTube link se plan (AI link dekhta hai, video download nahi karta)</label><input id="aiYt" placeholder="https://youtu.be/..." style="width:100%;user-select:text;-webkit-user-select:text"><button id="aiYtGo" style="margin-top:4px">🔍 Link se plan banao</button><div id="aiPlan" style="font-size:12px;text-align:left;margin-top:6px;white-space:pre-wrap"></div></div>'+
  '<div style="margin-top:6px;padding:6px;border:1px solid #444;border-radius:8px"><label style="font-size:13px"><input type="checkbox" id="aiClip"> ✂ Lambi video se best clip nikalo (YouTube)</label><div style="display:flex;gap:6px;margin-top:4px"><select id="aiClipLen"><option value="15">15 s</option><option value="30" selected>30 s</option><option value="45">45 s</option><option value="60">60 s</option></select><select id="aiFmt" style="flex:1"><option value="vert720">Shorts 9:16 (720x1280)</option><option value="vert1080">Shorts 9:16 (1080x1920)</option><option value="wide">YouTube 16:9 (1280x720)</option><option value="keep">Format na badlo</option></select></div></div>'+
  '<label style="font-size:12px">Subtitle bhasha</label><select id="aiLang" style="width:100%"><option value="orig">Jaisi bolchal hai (original)</option><option value="hinglish">Hinglish (Roman letters)</option><option value="en">English translate</option></select></div>'+
  '<div id="aiLog" style="text-align:left;font-size:12px;min-height:20px;margin:6px 0;white-space:pre-wrap"></div>'+
@@ -1696,6 +1697,7 @@ A.open=function(){
  '<div style="font-size:11px;opacity:.6;margin-top:6px;text-align:left">'+(L?'Video: '+esc(L.name):'⚠ Pehle video layer timeline me daalo')+'. Key sirf is phone me save hoti hai. Awaaz Google ko jati hai.</div>');
  $('#aiX').onclick=()=>{if(!busy)ED.closeModal()};
  $('#aiGo').onclick=run;
+ $('#aiYtGo').onclick=ytPlan;
  document.querySelectorAll('.aiDots b').forEach(b=>b.onclick=()=>{const c=b.dataset.c;LS('miko_bot_col',c);$('#aiBot').style.setProperty('--rc',c);document.querySelectorAll('.aiDots b').forEach(x=>x.classList.toggle('on',x===b))});
  const ch=$('#aiChg'),dl=$('#aiDel');
  if(ch)ch.onclick=()=>{$('#aiKeyBox').innerHTML='<label style="font-size:12px">Nayi Gemini API key</label><input id="aiKey" type="password" placeholder="AIza..." style="width:100%;user-select:text;-webkit-user-select:text">';setBot('idle','Nayi key daalo, phir Start dabao 🔑',0)};
@@ -1915,6 +1917,64 @@ async function run(){
   ED.toast('AI edit lag gaya');
  }catch(e){
   setBot('sad','Oh no... kuch gadbad 😢',0);log('❌ '+(e&&e.message||e))}
+ finally{busy=false;const g=$('#aiGo');if(g)g.disabled=false}
+}
+
+/* ---------- YouTube link plan (AI link dekhta hai, download nahi) ---------- */
+let PLAN=null;
+const ytOk=u=>/^https?:\/\/((www|m)\.)?(youtube\.com\/(watch\?v=|shorts\/|live\/)|youtu\.be\/)[\w-]{6,}/i.test(u);
+async function ytPlan(){
+ if(busy)return;
+ const url=($('#aiYt').value||'').trim(),kin=$('#aiKey'),key=(kin&&kin.value.trim())||savedKey(),model=$('#aiModel').value.trim()||DEFMODEL;
+ const len=+$('#aiClipLen').value||30,lang=$('#aiLang').value,prompt=$('#aiPrompt').value.trim();
+ const out=$('#aiPlan');
+ if(!ytOk(url)){setBot('sad','YouTube link sahi nahi lag raha 🔗',0);out.textContent='Public YouTube video ka link daalo (youtube.com/watch?v=... ya youtu.be/...).';return}
+ if(!key){setBot('sad','API key chahiye 🔑',0);out.textContent='Pehle Gemini API key daalo.';return}
+ LS('miko_gem_key',key);LS('miko_gem_model',model);
+ busy=true;$('#aiYtGo').disabled=true;$('#aiGo').disabled=true;out.textContent='';
+ try{
+  setBot('look','Link wali video dekh raha hoon... 📺',2);
+  const presets=Object.keys(ED.PRE).map(k=>k+': '+JSON.stringify(ED.PRE[k])).join('\n');
+  const ranges=ED.FXL.map(f=>f[0]+' '+f[2]+'-'+f[3]).join(', ');
+  const L1=lang==='hinglish'?'Write subtitle text in Roman letters (Hinglish) even if the speech is Hindi.':lang==='en'?'Write subtitle text in English (translate if needed).':'Keep the original language and script of the speech in subtitles.';
+  const ask='You are a YouTube Shorts editor. Watch this video and pick the single most engaging continuous segment of about '+len+' seconds (clear hook, action or emotion, good visuals/speech). User request: "'+(prompt||'make it attractive')+'".\n'+L1+' Subtitle segments must cover only the chosen segment, 1-6 seconds each, max 9 words, using absolute seconds from the start of the whole video.\nChoose the best preset and small tweaks. Presets:\n'+presets+'\nEffect parameter ranges: '+ranges+'.\nReturn ONLY JSON: {"best_start":<seconds>,"best_end":<seconds>,"why":"<one short line>","title":"<short catchy title, max 5 words>","title_color":"#rrggbb","title_color2":"#rrggbb","hashtags":["#tag"],"description":"<2 short lines for YouTube>","preset":"<preset name or empty>","tweaks":{"<param>":number},"mood":"<3 words>","subtitles":[{"start":0,"end":2,"text":"..."}]}';
+  setBot('think','Best hissa soch raha hoon... 🤔',3);
+  const j=await gem(key,model,[{file_data:{file_uri:url}},{text:ask}],.4);
+  let a=+j.best_start,b=+j.best_end;
+  if(!isFinite(a)||!isFinite(b)||b<=a)throw new Error('AI ne sahi hissa nahi diya, dobara try karo');
+  if(b-a>len*2)b=a+len;
+  PLAN={url,start:a,end:b,why:j.why||'',title:j.title||'',c1:j.title_color,c2:j.title_color2,tags:Array.isArray(j.hashtags)?j.hashtags.slice(0,12):[],desc:j.description||'',preset:j.preset||'',tweaks:j.tweaks||{},mood:j.mood||'',
+   subs:(Array.isArray(j.subtitles)?j.subtitles:[]).filter(g=>+g.end>+g.start&&g.text)};
+  const txt='✂ Best hissa: '+mmss(a)+' - '+mmss(b)+(PLAN.why?'\n'+PLAN.why:'')+'\nTitle: '+PLAN.title+'\n'+PLAN.tags.join(' ')+'\n'+PLAN.desc+'\nSubtitle: '+PLAN.subs.length+' lines | Style: '+(PLAN.preset||'custom')+(PLAN.mood?' ('+PLAN.mood+')':'');
+  out.innerHTML='<div>'+esc(txt)+'</div><div style="margin-top:6px"><button id="aiPlApply">✅ Mere video par lagao</button> <button id="aiPlCopy">📋 Title+tags copy</button></div><div style="opacity:.7;margin-top:4px">Pehle isi video ki apni file import karke select karo. Editor YouTube se video download nahi karta.</div>';
+  $('#aiPlApply').onclick=applyPlan;
+  $('#aiPlCopy').onclick=()=>{const t=PLAN.title+'\n\n'+PLAN.desc+'\n\n'+PLAN.tags.join(' ');try{navigator.clipboard.writeText(t);ED.toast('Copy ho gaya')}catch(e){ED.toast('Copy nahi hua')}};
+  setBot('happy','Plan taiyar! Apni video file par lagao 🎉',5);
+ }catch(e){setBot('sad','Oh no... kuch gadbad 😢',0);out.textContent='❌ '+(e&&e.message||e)}
+ finally{busy=false;$('#aiYtGo').disabled=false;$('#aiGo').disabled=false}
+}
+async function applyPlan(){
+ if(busy||!PLAN)return;const out=$('#aiPlan');
+ const L=pickVideo();if(!L){setBot('sad','Pehle apni video file timeline me daalo 🎬',0);ED.toast('Pehle us video ki file import karke timeline me daalo');return}
+ const m=ED.media()[L.media],len=PLAN.end-PLAN.start,fmt=$('#aiFmt').value,wBeat=$('#aiBeat').checked;
+ if(m.dur<PLAN.end-1){setBot('sad','Ye file plan se choti hai 🤔',0);ED.toast('File ki lambai ('+mmss(m.dur)+') plan ('+mmss(PLAN.end)+') se kam hai. Wahi video import karo.');return}
+ busy=true;$('#aiGo').disabled=true;
+ try{
+  setBot('work','Timeline me laga raha hoon... 🔧',5);
+  let au=null;if(wBeat){try{au=await decodeAudio(m.url,Math.min(600,PLAN.end+5))}catch(e){}}
+  ED.pushHist();
+  if(fmt!=='keep'){const sz={vert720:[720,1280],vert1080:[1080,1920],wide:[1280,720]}[fmt];if(sz){ED.setComp(sz[0],sz[1]);const cp=ED.comp(),cf=Math.min(cp.w/m.w,cp.h/m.h),cov=Math.max(cp.w/m.w,cp.h/m.h);L.p.scale=Math.round(cov/cf*100);L.p.x=0;L.p.y=0}}
+  L.inPoint=PLAN.start;L.dur=len*100/(L.speed||100);L.kf={};
+  const base=ED.PRE[PLAN.preset]||{},fx=Object.assign({},ED.FXD,base);
+  ED.FXL.forEach(f=>{const v=PLAN.tweaks[f[0]];if(typeof v==='number'&&isFinite(v))fx[f[0]]=clamp(v,f[2],f[3])});
+  if($('#aiStyle').checked){L.fx=fx;L.bin=Math.max(L.bin||0,200);L.bout=Math.max(L.bout||0,150)}
+  let nb=null;if(wBeat&&au){nb=beatZoom(L,beats(au.pcm,au.sr),au.sr)}
+  let ns=null;if($('#aiSub').checked&&PLAN.subs.length)ns=addSubs(L,PLAN.subs,m.dur,($('#aiSubStyle')||{}).value);
+  if($('#aiTitle').checked&&PLAN.title)addTitle(L,PLAN.title,PLAN.c1,PLAN.c2);
+  ED.renderTL();ED.buildPanel();ED.markDirty();ED.seek&&ED.seek(L.start);
+  setBot('happy','Ho gaya! Dekh ke batao 🎉',5);
+  out.textContent+='\n\n✅ Lag gaya: '+mmss(PLAN.start)+' - '+mmss(PLAN.end)+(ns!=null?' | subtitles '+ns:'')+(nb!=null?' | beats '+nb:'')+'\nVideo export nahi hua. Dekh lo, phir Render dabao. Galat lage to Undo.';
+ }catch(e){setBot('sad','Oh no... kuch gadbad 😢',0);out.textContent+='\n❌ '+(e&&e.message||e)}
  finally{busy=false;const g=$('#aiGo');if(g)g.disabled=false}
 }
 })();
