@@ -204,7 +204,7 @@ input[type=color]{height:28px;padding:1px}
 <div id="dd"></div><div id="modal"><div class="box" id="mbox"></div></div><div id="toast"></div>
 <input type="file" id="fi" multiple accept="video/*,image/*,audio/*" hidden>
 <script>
-window.APP_VER=35;
+window.APP_VER=36;
 (function(){
 'use strict';
 const $=s=>document.querySelector(s);
@@ -291,19 +291,30 @@ function filt(f){const p=[];if(f.blur)p.push('blur('+f.blur+'px)');if(f.bright!=
 function content(L,dw,dh,c){
  if(L.type==='solid'){c.fillStyle=L.scolor;c.fillRect(-dw/2,-dh/2,dw,dh)}
  else if(L.type==='text'){
-  c.font='800 '+L.size+'px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';if(L.spacing)c.letterSpacing=L.spacing+'px';if(L.tcolor2){const gr=c.createLinearGradient(0,-L.size*.6,0,L.size*.6);gr.addColorStop(0,L.tcolor);gr.addColorStop(1,L.tcolor2);c.fillStyle=gr}else c.fillStyle=L.tcolor;c.shadowColor='rgba(0,0,0,.7)';c.shadowBlur=L.size/6;
-  const ls=String(L.text).split('\n'),lh=L.size*1.15;ls.forEach((s,i)=>c.fillText(s,0,(i-(ls.length-1)/2)*lh));c.shadowBlur=0;c.letterSpacing='0px'}
+  const fw=L.fw||800,fam=L.font?'"'+L.font+'",':'';
+  c.font=fw+' '+L.size+'px '+fam+'system-ui,sans-serif';c.textAlign='left';c.textBaseline='middle';
+  if(L.spacing)c.letterSpacing=L.spacing+'px';
+  let full=String(L.text);if(L.upper)full=full.toUpperCase();
+  const ls=full.split(String.fromCharCode(10)),lh=L.size*1.15;
+  let left=Infinity;if(L.rev>0){let tot=0;ls.forEach(q=>tot+=q.length);left=Math.floor(tot*clamp((t-L.start)/L.rev,0,1))}
+  if(L.tcolor2){const gr=c.createLinearGradient(0,-L.size*.6*ls.length,0,L.size*.6*ls.length);gr.addColorStop(0,L.tcolor);gr.addColorStop(1,L.tcolor2);c.fillStyle=gr}else c.fillStyle=L.tcolor;
+  c.shadowColor='rgba(0,0,0,.7)';c.shadowBlur=(L.sh!=null?L.sh:L.size/6);
+  if(L.stroke>0){c.lineWidth=L.stroke;c.strokeStyle=L.strokeC||'#000';c.lineJoin='round'}
+  ls.forEach((q,i)=>{const w=c.measureText(q).width,y=(i-(ls.length-1)/2)*lh,v=q.slice(0,Math.min(q.length,left));left-=q.length;if(!v)return;
+   if(L.stroke>0){c.shadowBlur=0;c.strokeText(v,-w/2,y);c.shadowBlur=(L.sh!=null?L.sh:L.size/6)}
+   c.fillText(v,-w/2,y)});
+  c.shadowBlur=0;c.letterSpacing='0px'}
  else{const el=els[L.id];if(el)c.drawImage(el,-dw/2,-dh/2,dw,dh)}}
 const FXC=[];
 function fxCv(i,w,h){let c=FXC[i];if(!c){c=FXC[i]=document.createElement('canvas')}if(c.width!==w||c.height!==h){c.width=w;c.height=h}const k=c.getContext('2d');k.setTransform(1,0,0,1,0,0);k.globalCompositeOperation='source-over';k.globalAlpha=1;k.filter='none';k.clearRect(0,0,w,h);return c}
 function rng(seed){let x=seed*9301+49297;return()=>{x=(x*9301+49297)%233280;return x/233280}}
 function fxTrans(L,f){
- let k=0;const a=t-L.start,b=L.start+L.dur-t;
+ let k=0;const a=t-L.start,b=L.start+L.dur-t;let o=f;if(L.gin>0&&a<L.gin/1000)o=Object.assign({},o,{glitch:70,rgb:45});
  if(L.bin>0&&a<L.bin/1000)k=Math.max(k,1-a/(L.bin/1000));
  if(L.bout>0&&b<L.bout/1000)k=Math.max(k,1-b/(L.bout/1000));
- if(k<=0)return f;return Object.assign({},f,{blur:(f.blur||0)+k*k*36,bright:(f.bright||100)+k*45})}
-function fxPost(L,src,c,op){
- const w=comp.w,h=comp.h,f=L.fx;
+ if(k<=0)return o;return Object.assign({},o,{blur:(o.blur||0)+k*k*36,bright:(o.bright||100)+k*45})}
+function fxPost(L,src,c,op,f){
+ const w=comp.w,h=comp.h;
  const out=fxCv(1,w,h),o=out.getContext('2d');let base=src;
  if(f.glitch>0){
   base=fxCv(3,w,h);const b=base.getContext('2d');b.drawImage(src,0,0);
@@ -328,7 +339,7 @@ function drawLayer(L,c){
   const el=els[L.id];if(!el)return;const s=srcSize(L);if(!s[0]||!s[1])return;
   if(L.type==='video'&&el.readyState<2)return;
   const f=Math.min(comp.w/s[0],comp.h/s[1]);dw=s[0]*f;dh=s[1]*f}
- const F=L.fx,adv=(F.rgb>0||F.glitch>0||F.tint>0||F.edge>0),F2=fxTrans(L,F),op=clamp(g('opacity')/100,0,1);
+ const F=L.fx,F2=fxTrans(L,F),adv=(F2.rgb>0||F2.glitch>0||F2.tint>0||F2.edge>0),op=clamp(g('opacity')/100,0,1);
  const paint=k=>{
   k.save();k.translate(comp.w/2+g('x'),comp.h/2+g('y'));k.rotate(g('rot')*Math.PI/180);const sc=g('scale')/100;k.scale(sc,sc);
   const a=adv?1:op;k.globalAlpha=a;k.filter=filt(F2);
@@ -338,7 +349,7 @@ function drawLayer(L,c){
   if(F.vig>0&&L.type!=='text'){const gr=k.createRadialGradient(0,0,Math.min(dw,dh)*.25,0,0,Math.max(dw,dh)*.7);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,'+(F.vig/100*.9)+')');k.fillStyle=gr;k.fillRect(-dw/2,-dh/2,dw,dh)}
   k.restore()};
  if(!adv){paint(c);return}
- const T=fxCv(0,comp.w,comp.h);paint(T.getContext('2d'));fxPost(L,T,c,op)}
+ const T=fxCv(0,comp.w,comp.h);paint(T.getContext('2d'));fxPost(L,T,c,op,F2)}
 function renderComp(cx){
  cx.globalCompositeOperation='source-over';cx.globalAlpha=1;cx.filter='none';cx.fillStyle='#000';cx.fillRect(0,0,comp.w,comp.h);
  const GR=window.GRADE;
@@ -519,7 +530,7 @@ function buildPanel(){
   const s=sec('Text');const ta=document.createElement('textarea');ta.value=L.text;
   ta.onfocus=()=>pushHist();ta.oninput=()=>{L.text=ta.value};s.appendChild(ta);
   mkRow(s,{label:'Size',min:10,max:400,get:()=>L.size,set:v=>{L.size=v}},L);
-  const c=document.createElement('input');c.type='color';c.value=L.tcolor;c.onfocus=()=>pushHist();c.oninput=()=>{L.tcolor=c.value};s.appendChild(c);mkRow(s,{label:'Letter spacing',min:0,max:60,get:()=>L.spacing||0,set:v=>{L.spacing=v}},L);const c2=document.createElement('input');c2.type='color';c2.value=L.tcolor2||'#ff3df0';c2.title='Gradient colour 2';c2.onfocus=()=>pushHist();c2.oninput=()=>{L.tcolor2=c2.value};s.appendChild(c2);const bn=document.createElement('button');bn.textContent='Gradient off';bn.onclick=()=>{pushHist();L.tcolor2=null;buildPanel()};s.appendChild(bn)}
+  const c=document.createElement('input');c.type='color';c.value=L.tcolor;c.onfocus=()=>pushHist();c.oninput=()=>{L.tcolor=c.value};s.appendChild(c);mkRow(s,{label:'Letter spacing',min:0,max:60,get:()=>L.spacing||0,set:v=>{L.spacing=v}},L);const c2=document.createElement('input');c2.type='color';c2.value=L.tcolor2||'#ff3df0';c2.title='Gradient colour 2';c2.onfocus=()=>pushHist();c2.oninput=()=>{L.tcolor2=c2.value};s.appendChild(c2);const bn=document.createElement('button');bn.textContent='Gradient off';bn.onclick=()=>{pushHist();L.tcolor2=null;buildPanel()};s.appendChild(bn);if(window.CAPT)CAPT.panel(L,s,{mkRow,pushHist,mark:()=>{dirty=true},buildPanel})}
  if(L.type==='solid'){const s=sec('Solid color');const c=document.createElement('input');c.type='color';c.value=L.scolor;c.onfocus=()=>pushHist();c.oninput=()=>{L.scolor=c.value};s.appendChild(c)}
  if(isMedia(L)){
   const s=sec('Time');
@@ -529,8 +540,8 @@ function buildPanel(){
   FXL.forEach(f=>mkRow(s,{label:f[1],min:f[2],max:f[3],unit:f[4],get:()=>(L.fx[f[0]]??FXD[f[0]]),set:v=>{L.fx[f[0]]=v}},L));mkRow(s,{label:'Blur-in (clip start)',min:0,max:1000,step:10,unit:'ms',get:()=>L.bin||0,set:v=>{L.bin=v}},L);mkRow(s,{label:'Blur-out (clip end)',min:0,max:1000,step:10,unit:'ms',get:()=>L.bout||0,set:v=>{L.bout=v}},L);
   const b=document.createElement('button');b.textContent='↺ Reset effects';b.style.marginTop='6px';b.onclick=()=>{pushHist();L.fx={...FXD};buildPanel()};s.appendChild(b)}}
 function buildProject(){
- const P=$('#pj');P.innerHTML='<div class="pb"><button id="bi">📥 Import</button><button id="bt">T Text</button><button id="bs">■ Solid</button></div>';
- $('#bi').onclick=()=>{ensureAC();$('#fi').click()};$('#bt').onclick=addText;$('#bs').onclick=addSolid;
+ const P=$('#pj');P.innerHTML='<div class="pb"><button id="bi">📥 Import</button><button id="bt">T Text</button><button id="bs">■ Solid</button><button id="bct">🅣 Templates</button></div>';
+ $('#bi').onclick=()=>{ensureAC();$('#fi').click()};$('#bt').onclick=addText;$('#bs').onclick=addSolid;$('#bct').onclick=()=>window.CAPT&&CAPT.open();
  const ids=Object.keys(media);
  if(!ids.length){const h=document.createElement('div');h.className='hint';h.textContent='Media nahi. Import dabao.';P.appendChild(h)}
  ids.forEach(id=>{const m=media[id],d=document.createElement('div');d.className='mi';d.innerHTML='<b>'+(m.type==='video'?'🎬':m.type==='audio'?'🎵':'🖼')+'</b><span>'+esc(m.name)+'</span><button>＋</button>';d.onclick=()=>addMediaLayer(+id);P.appendChild(d)})}
@@ -551,7 +562,7 @@ const MENU={
  View:[['Zoom in timeline',()=>zoom(1.4)],['Zoom out timeline',()=>zoom(1/1.4)],['Fit timeline',()=>{pps=clamp(($('#tls').clientWidth-LW-30)/compDur(),8,400);renderTL()}],'-',['Grid on/off',()=>$('#grid').classList.toggle('on')],['Loop on/off',()=>{loopOn=!loopOn;toast('Loop '+(loopOn?'ON':'OFF'))}],['Timeline bada/chhota',()=>{$('#tl').classList.toggle('big');fitPreview()}]],
  Help:[['Shortcuts',()=>alert('Space: play/pause\nS: split\nDelete: layer delete\nCtrl+Z / Ctrl+Y: undo/redo\n◀ ▶: 1 frame\n\nKeyframe: ⏱ dabao (peela = animated). Phir playhead hilao aur value badlo.\nPreview par ungli se layer khiskao.')],['Instagram @cv_edits_mh',()=>window.open('https://instagram.com/cv_edits_mh','_blank')]]
 };
-MENU.Effect.unshift(['🤖 AI Full Edit (API key)',()=>AIEDIT.open()],['🎨 Color page (DaVinci)',()=>GRADE.open()],'-');
+MENU.Effect.unshift(['🅣 Caption Templates',()=>CAPT.open()],['🤖 AI Full Edit (API key)',()=>AIEDIT.open()],['🎨 Color page (DaVinci)',()=>GRADE.open()],'-');
 const dd=$('#dd');let ddOn=null;
 function closeDD(){dd.style.display='none';ddOn=null;document.querySelectorAll('.mn.on').forEach(b=>b.classList.remove('on'))}
 function openMenu(btn,name){
@@ -1453,6 +1464,139 @@ setInterval(()=>{if(S.open||document.getElementById('fxp'))paintRanges()},350);
 })();
 
 </script>
+<script>/*CAPT*/
+/* MIKO AI - Caption / subtitle templates */
+(function(){
+'use strict';
+const C=window.CAPT={};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const FONTQ={'Syncopate':'Syncopate:wght@700','Orbitron':'Orbitron:wght@800','Montserrat':'Montserrat:wght@800;900','Poppins':'Poppins:wght@800','Bebas Neue':'Bebas+Neue','Dancing Script':'Dancing+Script:wght@700','Great Vibes':'Great+Vibes','Pacifico':'Pacifico'};
+const loaded={};
+C.font=function(name){
+ if(!name||loaded[name]||!FONTQ[name])return;loaded[name]=1;
+ try{const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+FONTQ[name]+'&display=swap';document.head.appendChild(l);
+  l.onload=()=>{try{document.fonts.load('800 40px "'+name+'"').then(()=>{ED.markDirty();if(C.redraw)C.redraw()})}catch(e){}}}catch(e){}};
+/* spec: size/sp/stroke/y are relative (size,sp,stroke to min(w,h); y to comp height from centre); cw = avg char width / size */
+const SP={
+ choice1:{font:'Syncopate',fw:700,upper:1,size:.045,sp:.012,c1:'#ffffff',glow:55,sh:0,y:.09,bin:150,cw:.95},
+ choice2:{font:'Syncopate',fw:700,upper:1,size:.045,sp:.012,c1:'#ffd6f2',c2:'#ff2fa0',glow:80,sh:0,y:.09,bin:120,gin:220,cw:.95},
+ script:{font:'Dancing Script',fw:700,size:.085,sp:0,c1:'#ffffff',glow:60,sh:0,y:-.03,bin:200,rev:.9,cw:.45},
+ glowpink:{font:'Syncopate',fw:700,upper:1,size:.05,sp:.012,c1:'#ffd6f2',c2:'#ff2fa0',glow:80,sh:0,y:.12,bin:150,cw:.95},
+ neon:{font:'Orbitron',fw:800,upper:1,size:.06,sp:.01,c1:'#27f2ff',c2:'#ff3df0',glow:70,sh:0,y:.15,bin:120,gin:160,cw:.8},
+ reels:{font:'Montserrat',fw:900,upper:1,size:.07,sp:0,c1:'#ffffff',stroke:.008,sc:'#000000',glow:0,sh:0,y:.3,bin:90,bout:60,cw:.68},
+ bebas:{font:'Bebas Neue',fw:400,upper:1,size:.1,sp:.004,c1:'#ffe14d',stroke:.009,sc:'#000000',glow:0,sh:0,y:.3,bin:90,bout:60,cw:.42},
+ minimal:{font:'Syncopate',fw:700,upper:1,size:.03,sp:.02,c1:'#ffffff',glow:0,sh:6,y:.38,bin:200,bout:150,cw:1.0}
+};
+C.specs=SP;
+/* templates: list of layer parts. t0/t1 = fraction of total duration */
+const TP=[
+ {id:'choice',name:'Choice Edit (2 line + script)',desc:'"X\'S CHOICE:" safed glow, "THE OPTIONS HE HAD:" pink gradient, script quote',
+  fields:[['Line 1 (safed)',"PETER PARKER'S CHOICE:"],['Line 2 (pink)','THE OPTIONS HE HAD:'],['Script (optional)','Hi Pete']],
+  parts:[{f:0,s:'choice1',a:0,b:.25},{f:1,s:'choice2',a:.25,b:1},{f:2,s:'script',a:.4,b:.65}],pv:['choice1','choice2']},
+ {id:'glowpink',name:'Glow Pink Caption',desc:'Wide caps, pink gradient aur tez glow',fields:[['Text','THE OPTIONS HE HAD:']],parts:[{f:0,s:'glowpink',a:0,b:1}],pv:['glowpink']},
+ {id:'script',name:'Script Quote',desc:'Cursive white, pink glow, typewriter',fields:[['Text','Hi Pete']],parts:[{f:0,s:'script',a:0,b:1}],pv:['script']},
+ {id:'neon',name:'Neon Cyber Caption',desc:'Orbitron, cyan se magenta, glitch-in',fields:[['Text','NEON CITY']],parts:[{f:0,s:'neon',a:0,b:1}],pv:['neon']},
+ {id:'reels',name:'Bold Reels Subtitle',desc:'Mota safed text, kala outline, neeche',fields:[['Text','Yeh dekho bhai!']],parts:[{f:0,s:'reels',a:0,b:1}],pv:['reels']},
+ {id:'bebas',name:'Yellow Highlight Caption',desc:'Bebas Neue peela, kala outline',fields:[['Text','WAIT FOR IT']],parts:[{f:0,s:'bebas',a:0,b:1}],pv:['bebas']},
+ {id:'minimal',name:'Minimal Wide',desc:'Chhota wide text, halka shadow',fields:[['Text','minimal caption']],parts:[{f:0,s:'minimal',a:0,b:1}],pv:['minimal']}
+];
+C.list=TP;
+C.styles=TP.filter(t=>t.parts.length===1).map(t=>({id:t.parts[0].s,name:t.name}));
+
+function wrap(text,max){
+ const w=String(text).trim().split(/\s+/),lines=[];let cur='';
+ for(const x of w){if((cur+' '+x).trim().length>max&&cur){lines.push(cur);cur=x}else cur=(cur+' '+x).trim()}
+ if(cur)lines.push(cur);return lines.slice(0,3).join(String.fromCharCode(10))}
+C.wrap=wrap;
+C.applySpec=function(T,sp){
+ const cp=ED.comp(),base=Math.min(cp.w,cp.h);
+ T.font=sp.font||'';T.fw=sp.fw||800;T.upper=!!sp.upper;T.size=Math.max(10,Math.round(base*sp.size));T.spacing=Math.round(base*(sp.sp||0));
+ T.tcolor=sp.c1;T.tcolor2=sp.c2||null;T.fx=Object.assign({},ED.FXD,{glow:sp.glow||0});
+ T.stroke=Math.round(base*(sp.stroke||0));T.strokeC=sp.sc||'#000000';T.sh=sp.sh!=null?sp.sh:null;
+ T.bin=sp.bin||0;T.bout=sp.bout||0;T.gin=sp.gin||0;T.rev=sp.rev||0;
+ T.p=Object.assign({},ED.DEF,{y:Math.round(cp.h*(sp.y||0))});
+ C.font(sp.font);
+ return Math.max(6,Math.floor(cp.w*.9/(T.size*(sp.cw||.6)+T.spacing)))};
+
+function targetRange(){
+ const s=ED.getSel(),ls=ED.layers();
+ const v=(s&&s.type!=='text'&&s.type!=='audio'&&s.type!=='solid')?s:ls.find(l=>l.type==='video'||l.type==='image');
+ if(v)return{start:v.start,dur:v.dur};
+ return{start:ED.t(),dur:5}}
+
+C.add=function(tpl,texts,start,dur){
+ const layers=ED.layers();ED.pushHist();let first=null;const made=[];
+ for(const p of tpl.parts){
+  const txt=(texts[p.f]||'').trim();if(!txt)continue;
+  const T=ED.newLayer({name:'Cap: '+txt.slice(0,16),type:'text',text:'',start:start+dur*p.a,dur:Math.max(.3,dur*(p.b-p.a)),color:ED.COL.text});
+  const mx=C.applySpec(T,SP[p.s]);T.text=wrap(txt,mx);
+  made.push(T);if(!first)first=T}
+ made.reverse().forEach(T=>layers.unshift(T));
+ if(first)ED.setSel(first.id);
+ ED.renderTL();ED.buildPanel();ED.markDirty();ED.toast('Template lag gaya (text badal sakte ho)')};
+
+/* extra controls in Text panel */
+C.panel=function(L,s,h){
+ const fs=document.createElement('select');fs.style.cssText='width:100%;margin-top:6px';
+ fs.innerHTML=[['','System bold'],['Syncopate','Syncopate (wide caps)'],['Orbitron','Orbitron (wide tech)'],['Montserrat','Montserrat'],['Poppins','Poppins'],['Bebas Neue','Bebas Neue'],['Dancing Script','Dancing Script (cursive)'],['Great Vibes','Great Vibes (cursive)'],['Pacifico','Pacifico']].map(f=>'<option value="'+f[0]+'">'+f[1]+'</option>').join('');
+ fs.value=L.font||'';fs.onchange=()=>{h.pushHist();L.font=fs.value;C.font(fs.value);h.mark()};s.appendChild(fs);
+ const ub=document.createElement('label');ub.style.cssText='display:block;margin-top:6px;font-size:12px';ub.innerHTML='<input type="checkbox"> UPPERCASE';
+ const uc=ub.querySelector('input');uc.checked=!!L.upper;uc.onchange=()=>{h.pushHist();L.upper=uc.checked;h.mark()};s.appendChild(ub);
+ h.mkRow(s,{label:'Typewriter reveal',min:0,max:5,step:.1,unit:'s',get:()=>L.rev||0,set:v=>{L.rev=v}},L);
+ h.mkRow(s,{label:'Outline',min:0,max:20,get:()=>L.stroke||0,set:v=>{L.stroke=v}},L);
+ h.mkRow(s,{label:'Intro glitch',min:0,max:600,step:10,unit:'ms',get:()=>L.gin||0,set:v=>{L.gin=v}},L);
+ const b=document.createElement('button');b.textContent='🅣 Caption templates';b.style.marginTop='6px';b.onclick=()=>C.open();s.appendChild(b)};
+
+/* ---------- modal ---------- */
+function prev(cv,tpl,texts){
+ const x=cv.getContext('2d'),w=cv.width,h=cv.height;
+ const g=x.createLinearGradient(0,0,w,h);g.addColorStop(0,'#2a1a55');g.addColorStop(1,'#0b0b1a');x.fillStyle=g;x.fillRect(0,0,w,h);
+ let k=0;
+ for(const p of tpl.parts){
+  const sp=SP[p.s],txt=(texts[p.f]||'').trim();if(!txt||(tpl.id==='choice'&&p.f===2&&false))continue;
+  const sz=Math.max(9,Math.round(h*sp.size*1.9)),fam=sp.font?'"'+sp.font+'",':'';
+  x.save();x.font=sp.fw+' '+sz+'px '+fam+'system-ui,sans-serif';x.textBaseline='middle';x.textAlign='left';
+  if(x.letterSpacing!==undefined)x.letterSpacing=Math.round(h*(sp.sp||0)*1.9)+'px';
+  let t=sp.upper?txt.toUpperCase():txt;
+  while(x.measureText(t).width>w*.92&&sz>8){x.font=sp.fw+' '+(parseInt(x.font.match(/(\d+)px/)[1])-1)+'px '+fam+'system-ui,sans-serif'}
+  const tw=x.measureText(t).width,y=h*(.5+(tpl.parts.length>1?(p.f===0?-.18:p.f===1?.02:.26):0)+(tpl.parts.length===1?sp.y*.6:0));
+  if(sp.c2){const gr=x.createLinearGradient(0,y-sz,0,y+sz);gr.addColorStop(0,sp.c1);gr.addColorStop(1,sp.c2);x.fillStyle=gr}else x.fillStyle=sp.c1;
+  if(sp.glow){x.shadowColor=sp.c2||sp.c1;x.shadowBlur=sp.glow/4}
+  if(sp.stroke){x.lineWidth=Math.max(2,h*sp.stroke*1.9);x.strokeStyle=sp.sc;x.lineJoin='round';x.shadowBlur=0;x.strokeText(t,(w-tw)/2,y)}
+  x.fillText(t,(w-tw)/2,y);x.restore();k++}}
+
+C.open=function(){
+ const sel=TP[0];let cur=0;
+ const body=()=>'<h3>🅣 Caption Templates</h3><div style="font-size:12px;opacity:.8;margin-bottom:6px">Template chuno, text likho, "Add" dabao. Text baad me bhi edit ho sakta hai. Fonts internet se aate hain.</div>'+
+  '<div id="ctList" style="display:flex;flex-direction:column;gap:6px;max-height:34vh;overflow:auto;text-align:left">'+
+  TP.map((t,i)=>'<div class="ctI" data-i="'+i+'" style="display:flex;gap:8px;align-items:center;padding:5px;border-radius:8px;border:1px solid '+(i===cur?'#27f2ff':'#444')+';cursor:pointer"><canvas width="150" height="64" data-i="'+i+'" style="border-radius:6px;flex:none"></canvas><div><b style="font-size:13px">'+esc(t.name)+'</b><div style="font-size:11px;opacity:.7">'+esc(t.desc)+'</div></div></div>').join('')+'</div>'+
+  '<div id="ctFields" style="text-align:left;margin-top:8px"></div>'+
+  '<div style="text-align:left;margin-top:4px"><label style="font-size:12px">Kitni der (sec)</label><input id="ctDur" type="number" min="1" max="120" step="0.5" style="width:100%"></div>'+
+  '<div style="margin-top:8px"><button id="ctAdd">＋ Add to timeline</button> <button id="ctX">Close</button></div>'+
+  '<div style="font-size:11px;opacity:.6;margin-top:4px;text-align:left" id="ctInfo"></div>';
+ ED.showModal(body());
+ const texts={};
+ const fields=()=>{
+  const t=TP[cur];$('#ctFields').innerHTML=t.fields.map((f,i)=>'<label style="font-size:12px">'+esc(f[0])+'</label><input class="ctF" data-f="'+i+'" value="'+esc(texts[t.id+i]!=null?texts[t.id+i]:f[1])+'" style="width:100%;user-select:text;-webkit-user-select:text">').join('');
+  document.querySelectorAll('.ctF').forEach(e=>e.oninput=()=>{texts[t.id+e.dataset.f]=e.value;draw(cur)});
+  const r=targetRange();$('#ctDur').value=Math.round(r.dur*2)/2;$('#ctInfo').textContent='Start: '+(r.start.toFixed(1))+'s se (selected/pehli video ke saath)'};
+ const cur_texts=i=>{const t=TP[i];return t.fields.map((f,j)=>texts[t.id+j]!=null?texts[t.id+j]:f[1])};
+ const draw=i=>{const cv=document.querySelector('canvas[data-i="'+i+'"]');if(cv)prev(cv,TP[i],cur_texts(i))};
+ const drawAll=()=>TP.forEach((t,i)=>draw(i));
+ TP.forEach(t=>t.parts.forEach(p=>C.font(SP[p.s].font)));
+ drawAll();C.redraw=()=>{if($('#ctList'))drawAll()};
+ try{document.fonts.ready.then(()=>setTimeout(drawAll,300))}catch(e){}
+ fields();
+ document.querySelectorAll('.ctI').forEach(e=>e.onclick=()=>{cur=+e.dataset.i;document.querySelectorAll('.ctI').forEach(x=>x.style.borderColor=(+x.dataset.i===cur?'#27f2ff':'#444'));fields()});
+ $('#ctX').onclick=()=>ED.closeModal();
+ $('#ctAdd').onclick=()=>{
+  const r=targetRange(),d=Math.max(1,+$('#ctDur').value||r.dur);
+  C.add(TP[cur],cur_texts(cur),r.start,d);ED.closeModal()};
+};
+})();
+
+</script>
 <script>/*AIEDIT*/
 /* MIKO AI - AI Full Edit: Gemini API key (user ki apni), subtitles + style + beat zoom */
 (function(){
@@ -1544,6 +1688,7 @@ A.open=function(){
  '<label style="font-size:12px">Model</label><input id="aiModel" value="'+esc(model)+'" style="width:100%;user-select:text;-webkit-user-select:text">'+
  '<label style="font-size:12px">Kaisa edit chahiye? (apni bhasha me)</label><textarea id="aiPrompt" rows="2" placeholder="jaise: pink cinematic movie edit, glitch, sad mood" style="width:100%;user-select:text;-webkit-user-select:text">'+esc(LS('miko_ai_prompt')||'')+'</textarea>'+
  '<div style="font-size:13px;line-height:1.8"><label><input type="checkbox" id="aiSub" checked> Subtitles</label> &nbsp; <label><input type="checkbox" id="aiStyle" checked> Style</label><br><label><input type="checkbox" id="aiBeat" checked> Beat zoom</label> &nbsp; <label><input type="checkbox" id="aiTitle" checked> Title</label></div>'+
+ '<label style="font-size:12px">Subtitle style (template)</label><select id="aiSubStyle" style="width:100%">'+((window.CAPT&&CAPT.styles)||[]).map(x=>'<option value="'+x.id+'"'+(x.id==='reels'?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select>'+
  '<label style="font-size:12px">Subtitle bhasha</label><select id="aiLang" style="width:100%"><option value="orig">Jaisi bolchal hai (original)</option><option value="hinglish">Hinglish (Roman letters)</option><option value="en">English translate</option></select></div>'+
  '<div id="aiLog" style="text-align:left;font-size:12px;min-height:20px;margin:6px 0;white-space:pre-wrap"></div>'+
  '<div><button id="aiGo">▶ Start AI Edit</button> <button id="aiX">Close</button></div>'+
@@ -1633,7 +1778,7 @@ function wrap(text,max){
  if(cur)lines.push(cur);return lines.slice(0,3).join('\n')}
 const hexOk=c=>typeof c==='string'&&/^#[0-9a-fA-F]{6}$/.test(c);
 
-function addSubs(L,segs,mediaDur){
+function addSubs(L,segs,mediaDur,styleId){
  const comp=ED.comp(),layers=ED.layers();
  const size=Math.round(Math.min(comp.w,comp.h*0.6)*(comp.w>comp.h?0.06:0.075)),mx=Math.max(10,Math.floor(comp.w*.88/(size*.56)));
  const sp=L.speed||100,made=[];
@@ -1643,9 +1788,10 @@ function addSubs(L,segs,mediaDur){
   const a=L.start+(s0-L.inPoint)*100/sp,b=L.start+(s1-L.inPoint)*100/sp;
   const st=Math.max(a,L.start),en=Math.min(b,L.start+L.dur);
   if(en-st<.15)continue;
-  const T=ED.newLayer({name:'Sub: '+String(txt).slice(0,18),type:'text',text:wrap(txt,mx),start:st,dur:en-st,size,color:ED.COL.text});
-  T.p=Object.assign({},ED.DEF,{y:Math.round(comp.h*(comp.w>comp.h?.36:.3))});
-  T.fx=Object.assign({},ED.FXD,{glow:25,bin:0});T.bin=90;T.bout=60;T.tcolor='#ffffff';
+  const T=ED.newLayer({name:'Sub: '+String(txt).slice(0,18),type:'text',text:'',start:st,dur:en-st,size,color:ED.COL.text});
+  const spec=window.CAPT&&CAPT.specs[styleId];
+  if(spec){const m2=CAPT.applySpec(T,spec);T.text=CAPT.wrap(txt,m2);T.rev=0}
+  else{T.text=wrap(txt,mx);T.p=Object.assign({},ED.DEF,{y:Math.round(comp.h*(comp.w>comp.h?.36:.3))});T.fx=Object.assign({},ED.FXD,{glow:25});T.bin=90;T.bout=60;T.tcolor='#ffffff'}
   made.push(T)}
  made.reverse().forEach(T=>layers.unshift(T));return made.length}
 
@@ -1702,7 +1848,7 @@ async function run(){
    if(st.tweaks&&typeof st.tweaks==='object')ED.FXL.forEach(f=>{const v=st.tweaks[f[0]];if(typeof v==='number'&&isFinite(v))fx[f[0]]=clamp(v,f[2],f[3])});
    L.fx=fx;L.bin=Math.max(L.bin||0,200);L.bout=Math.max(L.bout||0,150);res.style=(st.preset||'custom')+(st.mood?' ('+st.mood+')':'')}
   if(wBeat&&au){const bt=beats(au.pcm,au.sr);res.beats=beatZoom(L,bt,au.sr)}
-  if(wSub&&segs.length)res.subs=addSubs(L,segs,m.dur);
+  if(wSub&&segs.length)res.subs=addSubs(L,segs,m.dur,($('#aiSubStyle')||{}).value);
   if(wTit&&st&&st.title)addTitle(L,st.title,st.title_color,st.title_color2),res.title=st.title;
   ED.renderTL();ED.buildPanel();ED.markDirty();ED.seek&&ED.seek(L.start);
   setBot('happy','Ho gaya! Dekh ke batao 🎉',5);log((res.style?'Style: '+res.style+'\n':'')+(res.subs!=null?'Subtitles: '+res.subs+' lines\n':'')+(res.beats!=null?'Beat zoom: '+res.beats+' beats\n':'')+(res.title?'Title: '+res.title+'\n':'')+'Galat lage to Undo (Ctrl+Z) karo ya layers edit karo.');
